@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SATYA — Log In</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: #070d1a; color: #e2e8f0;
+            min-height: 100vh; display: flex;
+            align-items: center; justify-content: center;
+        }
+        .bg-glow {
+            position: fixed; inset: 0; z-index: 0; pointer-events: none;
+            background:
+                radial-gradient(ellipse 70% 50% at 20% 20%, rgba(234,88,12,0.1) 0%, transparent 60%),
+                radial-gradient(ellipse 60% 40% at 80% 80%, rgba(220,38,38,0.08) 0%, transparent 60%);
+        }
+        .grid-overlay {
+            position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0.03;
+            background-image:
+                linear-gradient(rgba(255,255,255,0.5) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.5) 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+        .glass {
+            background: rgba(15,23,42,0.8);
+            backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255,255,255,0.08);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.05);
+        }
+        .glass-input {
+            background: rgba(2,8,23,0.6);
+            border: 1px solid rgba(255,255,255,0.1);
+            transition: border-color 0.3s, box-shadow 0.3s;
+            width: 100%; border-radius: 14px;
+            padding: 14px 16px; color: white;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 0.9rem; outline: none;
+        }
+        .glass-input:focus {
+            border-color: rgba(234,88,12,0.6);
+            box-shadow: 0 0 0 3px rgba(234,88,12,0.1);
+        }
+        .glass-input::placeholder { color: #475569; }
+        .glass-input.error { border-color: rgba(239,68,68,0.6); }
+
+        .submit-btn {
+            background: linear-gradient(135deg, #ea580c 0%, #dc2626 100%);
+            border: none; border-radius: 14px; color: white;
+            font-weight: 800; font-size: 0.95rem;
+            padding: 15px; cursor: pointer; width: 100%;
+            letter-spacing: 0.05em; transition: transform 0.15s, box-shadow 0.3s;
+            box-shadow: 0 4px 24px rgba(234,88,12,0.3);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            position: relative; overflow: hidden;
+        }
+        .submit-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(234,88,12,0.4); }
+        .submit-btn:active { transform: translateY(0); }
+        .submit-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+        .divider {
+            display: flex; align-items: center; gap: 12px;
+            color: #334155; font-size: 0.75rem;
+        }
+        .divider::before, .divider::after {
+            content: ''; flex: 1; height: 1px;
+            background: rgba(255,255,255,0.06);
+        }
+
+        .error-msg { color: #f87171; font-size: 0.75rem; margin-top: 4px; display: none; }
+        .error-msg.show { display: block; }
+
+        .field-label {
+            display: block; font-size: 0.78rem; font-weight: 600;
+            color: #64748b; margin-bottom: 6px; letter-spacing: 0.05em;
+        }
+
+        .input-wrapper { position: relative; }
+        .input-icon {
+            position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+            color: #475569; font-size: 0.85rem;
+            pointer-events: none;
+        }
+        .input-icon ~ .glass-input { padding-left: 40px; }
+
+        .pw-toggle {
+            position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+            color: #475569; cursor: pointer; font-size: 0.85rem;
+            background: none; border: none; transition: color 0.2s;
+        }
+        .pw-toggle:hover { color: #94a3b8; }
+
+        .alert-banner {
+            border-radius: 14px; padding: 12px 16px;
+            display: none; align-items: start; gap: 10px;
+            font-size: 0.82rem; margin-bottom: 16px;
+        }
+        .alert-banner.show { display: flex; }
+        .alert-error {
+            background: rgba(239,68,68,0.1);
+            border: 1px solid rgba(239,68,68,0.25); color: #fca5a5;
+        }
+        .alert-success {
+            background: rgba(34,197,94,0.1);
+            border: 1px solid rgba(34,197,94,0.25); color: #86efac;
+        }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-thumb { background: rgba(249,115,22,0.3); border-radius: 999px; }
+    </style>
+</head>
+<body>
+<div class="bg-glow"></div>
+<div class="grid-overlay"></div>
+
+<div class="relative z-10 w-full max-w-md px-4 py-8">
+
+    <!-- Logo -->
+    <div class="text-center mb-8">
+        <a href="index.html" class="inline-flex items-center gap-3 mb-2">
+            <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-orange-500 to-red-600
+                        flex items-center justify-center shadow-lg shadow-orange-500/30">
+                <i class="fas fa-shield-halved text-white text-lg"></i>
+            </div>
+            <span class="text-3xl font-black text-transparent bg-clip-text
+                         bg-gradient-to-r from-orange-400 to-red-500">SATYA</span>
+        </a>
+        <p class="text-slate-500 text-sm mt-2">Welcome back. Continue fighting misinformation.</p>
+    </div>
+
+    <!-- Card -->
+    <div class="glass rounded-3xl p-8">
+
+        <!-- Alert Banner -->
+        <div id="alertBanner" class="alert-banner alert-error">
+            <i class="fas fa-circle-exclamation mt-0.5 flex-shrink-0"></i>
+            <span id="alertMsg">Invalid credentials.</span>
+        </div>
+
+        <h1 class="text-2xl font-black mb-6">Log In to Your Account</h1>
+
+        <form id="loginForm" novalidate>
+
+            <!-- Email -->
+            <div class="mb-4">
+                <label for="email" class="field-label">Email Address</label>
+                <div class="input-wrapper">
+                    <i class="fas fa-envelope input-icon"></i>
+                    <input type="email" id="email" name="email"
+                           class="glass-input" placeholder="you@example.com"
+                           autocomplete="email">
+                </div>
+                <div class="error-msg" id="emailError">Please enter a valid email address.</div>
+            </div>
+
+            <!-- Password -->
+            <div class="mb-6">
+                <div class="flex items-center justify-between mb-2">
+                    <label for="password" class="field-label" style="margin-bottom:0;">Password</label>
+                    <a href="#" class="text-xs text-orange-400/70 hover:text-orange-400 transition-colors">
+                        Forgot password?
+                    </a>
+                </div>
+                <div class="input-wrapper">
+                    <i class="fas fa-lock input-icon"></i>
+                    <input type="password" id="password" name="password"
+                           class="glass-input" placeholder="Enter your password"
+                           autocomplete="current-password">
+                    <button type="button" class="pw-toggle" id="pwToggle"
+                            onclick="togglePassword('password', 'pwToggle')">
+                        <i class="fas fa-eye"></i>
+                    </button>
+                </div>
+                <div class="error-msg" id="passwordError">Password is required.</div>
+            </div>
+
+            <!-- Remember Me -->
+            <div class="flex items-center gap-3 mb-6">
+                <input type="checkbox" id="remember" name="remember"
+                       class="w-4 h-4 rounded accent-orange-500 cursor-pointer">
+                <label for="remember" class="text-sm text-slate-400 cursor-pointer">
+                    Remember me for 30 days
+                </label>
+            </div>
+
+            <!-- Submit -->
+            <button type="submit" class="submit-btn" id="submitBtn">
+                <span id="btnText"><i class="fas fa-arrow-right-to-bracket mr-2"></i> Log In</span>
+                <span id="btnLoader" class="hidden">
+                    <i class="fas fa-spinner fa-spin mr-2"></i> Verifying...
+                </span>
+            </button>
+        </form>
+
+        <!-- Divider -->
+        <div class="divider my-6">or</div>
+
+        <!-- Demo Access -->
+        <button onclick="fillDemo()"
+                class="w-full py-3 rounded-2xl border border-white/10 text-slate-400
+                       text-sm font-medium hover:bg-white/5 hover:text-white
+                       transition-all duration-200 flex items-center justify-center gap-2">
+            <i class="fas fa-flask text-orange-400/70"></i>
+            Use Demo Account
+        </button>
+
+        <!-- Sign Up Link -->
+        <p class="text-center text-slate-500 text-sm mt-6">
+            Don't have an account?
+            <a href="signup.html" class="text-orange-400 hover:text-orange-300 font-semibold transition-colors">
+                Sign up free
+            </a>
+        </p>
+
+    </div>
+
+    <!-- Back to Home -->
+    <div class="text-center mt-6">
+        <a href="index.html" class="text-slate-600 text-xs hover:text-slate-400 transition-colors">
+            <i class="fas fa-arrow-left mr-1"></i> Back to Homepage
+        </a>
+    </div>
+</div>
+
+<script>
+const API_BASE = "http://127.0.0.1:8000";
+
+// ── Password Toggle ──────────────────────────────────────────
+function togglePassword(inputId, btnId) {
+    const input = document.getElementById(inputId);
+    const btn   = document.getElementById(btnId);
+    const isHidden = input.type === "password";
+    input.type = isHidden ? "text" : "password";
+    btn.innerHTML = isHidden
+        ? '<i class="fas fa-eye-slash"></i>'
+        : '<i class="fas fa-eye"></i>';
+}
+
+// ── Demo Fill ────────────────────────────────────────────────
+function fillDemo() {
+    document.getElementById("email").value    = "demo@satya.ai";
+    document.getElementById("password").value = "demo1234";
+}
+
+// ── Show/Hide Alert ──────────────────────────────────────────
+function showAlert(msg, type = "error") {
+    const banner = document.getElementById("alertBanner");
+    banner.className = `alert-banner alert-${type} show`;
+    document.getElementById("alertMsg").textContent = msg;
+}
+function hideAlert() {
+    document.getElementById("alertBanner").classList.remove("show");
+}
+
+// ── Validate Field ───────────────────────────────────────────
+function setError(fieldId, errId, show) {
+    const field = document.getElementById(fieldId);
+    const err   = document.getElementById(errId);
+    if (show) {
+        field.classList.add("error");
+        err.classList.add("show");
+    } else {
+        field.classList.remove("error");
+        err.classList.remove("show");
+    }
+    return !show;
+}
+
+function validateForm() {
+    const email    = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value;
+    let valid = true;
+
+    valid = setError("email", "emailError",
+        !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) && valid;
+    valid = setError("password", "passwordError", !password) && valid;
+
+    return valid;
+}
+
+// ── Loading State ────────────────────────────────────────────
+function setLoading(on) {
+    const btn = document.getElementById("submitBtn");
+    document.getElementById("btnText").classList.toggle("hidden", on);
+    document.getElementById("btnLoader").classList.toggle("hidden", !on);
+    btn.disabled = on;
+}
+
+// ── Form Submit ──────────────────────────────────────────────
+document.getElementById("loginForm").addEventListener("submit", async function(e) {
+    e.preventDefault();
+    hideAlert();
+
+    if (!validateForm()) return;
+
+    const email    = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value;
+
+    setLoading(true);
+
+    try {
+        const resp = await fetch(`${API_BASE}/login`, {
+            method:  "POST",
+            headers: { "Content-Type": "application/json" },
+            body:    JSON.stringify({ email, password })
+        });
+
+        const data = await resp.json();
+
+        if (!resp.ok) {
+            showAlert(data.detail || "Invalid email or password.", "error");
+            return;
+        }
+
+        // Store token + user info
+        localStorage.setItem("satya_token",    data.access_token);
+        localStorage.setItem("satya_user",     JSON.stringify(data.user));
+        localStorage.setItem("satya_username", data.user.name);
+
+        showAlert("Login successful! Redirecting...", "success");
+        setTimeout(() => { window.location.href = "dashboard.html"; }, 800);
+
+    } catch (err) {
+        if (err.message.includes("Failed to fetch") || err.message.includes("NetworkError")) {
+            showAlert("Cannot connect to backend. Make sure the server is running.", "error");
+        } else {
+            showAlert("Login failed: " + err.message, "error");
+        }
+    } finally {
+        setLoading(false);
+    }
+});
+
+// ── Real-time validation clear ───────────────────────────────
+["email", "password"].forEach(id => {
+    document.getElementById(id).addEventListener("input", () => {
+        document.getElementById(id).classList.remove("error");
+        const errId = id + "Error";
+        document.getElementById(errId)?.classList.remove("show");
+        hideAlert();
+    });
+});
+
+// ── Auto-redirect if already logged in ──────────────────────
+if (localStorage.getItem("satya_token")) {
+    window.location.href = "dashboard.html";
+}
+</script>
+</body>
+</html>

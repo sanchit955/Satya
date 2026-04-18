@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SATYA — Truth. In Real Time.</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: #070d1a;
+            color: #e2e8f0;
+            overflow-x: hidden;
+        }
+
+        /* ── Backgrounds ── */
+        .bg-glow {
+            position: fixed; inset: 0; z-index: 0; pointer-events: none;
+            background:
+                radial-gradient(ellipse 80% 50% at 20% 10%, rgba(234,88,12,0.12) 0%, transparent 60%),
+                radial-gradient(ellipse 60% 40% at 80% 80%, rgba(220,38,38,0.10) 0%, transparent 60%);
+        }
+        .grid-overlay {
+            position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0.03;
+            background-image:
+                linear-gradient(rgba(255,255,255,0.5) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.5) 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+
+        /* ── Glass ── */
+        .glass {
+            background: rgba(15,23,42,0.75);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255,255,255,0.08);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.05);
+        }
+
+        /* ── Hero Gradient Text ── */
+        .hero-gradient {
+            background: linear-gradient(135deg, #fb923c 0%, #f97316 30%, #ef4444 70%, #dc2626 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        /* ── CTA Button ── */
+        .cta-btn {
+            background: linear-gradient(135deg, #ea580c 0%, #dc2626 100%);
+            border: none; border-radius: 16px;
+            color: white; font-weight: 800;
+            font-size: 1.1rem; padding: 18px 40px;
+            cursor: pointer; letter-spacing: 0.05em;
+            position: relative; overflow: hidden;
+            transition: transform 0.15s, box-shadow 0.3s;
+            box-shadow: 0 4px 24px rgba(234,88,12,0.4);
+            display: inline-flex; align-items: center; gap: 10px;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            text-decoration: none;
+        }
+        .cta-btn::before {
+            content: ''; position: absolute; inset: 0;
+            background: linear-gradient(135deg, rgba(255,255,255,0.15) 0%, transparent 60%);
+            opacity: 0; transition: opacity 0.3s;
+        }
+        .cta-btn:hover { transform: translateY(-3px); box-shadow: 0 12px 40px rgba(234,88,12,0.5); }
+        .cta-btn:hover::before { opacity: 1; }
+        .cta-btn:active { transform: translateY(0); }
+
+        /* ── Secondary Button ── */
+        .sec-btn {
+            background: rgba(255,255,255,0.06);
+            border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 16px; color: #cbd5e1;
+            font-weight: 600; font-size: 1rem;
+            padding: 18px 36px; cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex; align-items: center; gap: 8px;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            text-decoration: none;
+        }
+        .sec-btn:hover {
+            background: rgba(255,255,255,0.1);
+            color: white; border-color: rgba(255,255,255,0.25);
+        }
+
+        /* ── Feature Card ── */
+        .feature-card {
+            background: rgba(15,23,42,0.6);
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 24px; padding: 28px;
+            transition: all 0.3s ease;
+            position: relative; overflow: hidden;
+        }
+        .feature-card::before {
+            content: ''; position: absolute;
+            top: 0; left: 0; right: 0; height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(249,115,22,0.4), transparent);
+            opacity: 0; transition: opacity 0.3s;
+        }
+        .feature-card:hover {
+            border-color: rgba(249,115,22,0.2);
+            transform: translateY(-4px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+        }
+        .feature-card:hover::before { opacity: 1; }
+
+        /* ── Icon Box ── */
+        .icon-box {
+            width: 52px; height: 52px; border-radius: 16px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.3rem; margin-bottom: 16px;
+        }
+
+        /* ── Stats ── */
+        .stat-card {
+            background: rgba(15,23,42,0.5);
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 20px; padding: 24px;
+            text-align: center;
+        }
+
+        /* ── Navbar ── */
+        .navbar {
+            position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+            background: rgba(7,13,26,0.8);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+            padding: 16px 24px;
+        }
+
+        /* ── Floating Orb ── */
+        .orb {
+            position: absolute; border-radius: 50%;
+            filter: blur(80px); pointer-events: none;
+            animation: float 8s ease-in-out infinite;
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-20px) scale(1.05); }
+        }
+
+        /* ── Fade animations ── */
+        .fade-up {
+            opacity: 0; transform: translateY(30px);
+            transition: opacity 0.7s ease, transform 0.7s ease;
+        }
+        .fade-up.visible { opacity: 1; transform: translateY(0); }
+
+        /* ── Badge ── */
+        .badge {
+            display: inline-flex; align-items: center; gap: 6px;
+            background: rgba(249,115,22,0.1);
+            border: 1px solid rgba(249,115,22,0.25);
+            border-radius: 999px; padding: 6px 14px;
+            font-size: 0.72rem; font-weight: 700;
+            letter-spacing: 0.12em; text-transform: uppercase;
+            color: #fb923c;
+        }
+
+        /* ── Ticker ── */
+        .ticker-wrap {
+            overflow: hidden; white-space: nowrap;
+            border-top: 1px solid rgba(255,255,255,0.05);
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            padding: 12px 0;
+            background: rgba(15,23,42,0.4);
+        }
+        .ticker-track {
+            display: inline-block;
+            animation: ticker 30s linear infinite;
+        }
+        @keyframes ticker {
+            from { transform: translateX(0); }
+            to   { transform: translateX(-50%); }
+        }
+        .ticker-item {
+            display: inline-flex; align-items: center; gap: 8px;
+            padding: 0 40px; color: #475569; font-size: 0.8rem;
+        }
+        .ticker-dot { width: 4px; height: 4px; border-radius: 50%; background: #f97316; }
+
+        /* ── Scrollbar ── */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(255,255,255,0.02); }
+        ::-webkit-scrollbar-thumb { background: rgba(249,115,22,0.3); border-radius: 999px; }
+
+        /* ── How it works steps ── */
+        .step-connector {
+            width: 2px; height: 40px;
+            background: linear-gradient(to bottom, rgba(249,115,22,0.4), rgba(249,115,22,0));
+            margin: 0 auto;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Backgrounds -->
+<div class="bg-glow"></div>
+<div class="grid-overlay"></div>
+
+<!-- ═══════════════════════════════════════════════
+     NAVBAR
+═══════════════════════════════════════════════ -->
+<nav class="navbar">
+    <div class="max-w-7xl mx-auto flex items-center justify-between">
+        <!-- Logo -->
+        <a href="index.html" class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-500 to-red-600
+                        flex items-center justify-center shadow-lg">
+                <i class="fas fa-shield-halved text-white text-base"></i>
+            </div>
+            <span class="text-xl font-black text-transparent bg-clip-text
+                         bg-gradient-to-r from-orange-400 to-red-500">SATYA</span>
+        </a>
+
+        <!-- Nav Links -->
+        <div class="hidden md:flex items-center gap-8">
+            <a href="#features" class="text-slate-400 hover:text-white text-sm font-medium transition-colors">Features</a>
+            <a href="#how-it-works" class="text-slate-400 hover:text-white text-sm font-medium transition-colors">How It Works</a>
+            <a href="#stats" class="text-slate-400 hover:text-white text-sm font-medium transition-colors">Impact</a>
+        </div>
+
+        <!-- Auth Buttons -->
+        <div class="flex items-center gap-3">
+            <a href="login.html" class="text-slate-400 hover:text-white text-sm font-medium
+                                        transition-colors px-4 py-2 rounded-xl
+                                        hover:bg-white/5">Log In</a>
+            <a href="signup.html" class="cta-btn" style="padding:10px 20px; font-size:0.875rem; border-radius:12px;">
+                Get Started <i class="fas fa-arrow-right text-xs"></i>
+            </a>
+        </div>
+    </div>
+</nav>
+
+<!-- ═══════════════════════════════════════════════
+     HERO SECTION
+═══════════════════════════════════════════════ -->
+<section class="relative min-h-screen flex items-center justify-center pt-20 pb-16 overflow-hidden">
+
+    <!-- Floating Orbs -->
+    <div class="orb w-96 h-96 bg-orange-500/8 top-1/4 -left-32"
+         style="animation-delay: 0s;"></div>
+    <div class="orb w-80 h-80 bg-red-600/8 bottom-1/4 -right-24"
+         style="animation-delay: 3s;"></div>
+    <div class="orb w-64 h-64 bg-orange-400/6 top-1/3 right-1/4"
+         style="animation-delay: 6s;"></div>
+
+    <div class="relative z-10 max-w-5xl mx-auto px-6 text-center">
+
+        <!-- Badge -->
+        <div class="badge mb-8 inline-flex fade-up visible">
+            <span class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
+            AI-Powered · Indian Context Aware · Real-Time
+        </div>
+
+        <!-- Main Headline -->
+        <h1 class="text-6xl md:text-8xl font-black leading-none tracking-tight mb-6 fade-up visible"
+            style="transition-delay: 0.1s;">
+            Truth.
+            <span class="hero-gradient block">In Real Time.</span>
+        </h1>
+
+        <!-- Sub-headline -->
+        <p class="text-slate-400 text-lg md:text-xl max-w-2xl mx-auto leading-relaxed mb-10 fade-up visible"
+           style="transition-delay: 0.2s;">
+            SATYA uses local AI to detect misinformation in WhatsApp forwards,
+            news articles, and viral claims — giving you a
+            <span class="text-orange-400 font-semibold">Truth Score</span>
+            and ready-to-share counter-messages in seconds.
+        </p>
+
+        <!-- CTA Buttons -->
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-4 mb-16 fade-up visible"
+             style="transition-delay: 0.3s;">
+            <a href="signup.html" class="cta-btn">
+                <i class="fas fa-radar"></i> Analyze Now — It's Free
+            </a>
+            <a href="#how-it-works" class="sec-btn">
+                <i class="fas fa-play-circle"></i> See How It Works
+            </a>
+        </div>
+
+        <!-- Social Proof -->
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-6 fade-up visible"
+             style="transition-delay: 0.4s;">
+            <div class="flex -space-x-3">
+                <!-- Avatar placeholders -->
+                <div class="w-9 h-9 rounded-full bg-gradient-to-br from-orange-400 to-red-500
+                            border-2 border-slate-900 flex items-center justify-center text-xs font-bold">A</div>
+                <div class="w-9 h-9 rounded-full bg-gradient-to-br from-blue-400 to-purple-500
+                            border-2 border-slate-900 flex items-center justify-center text-xs font-bold">R</div>
+                <div class="w-9 h-9 rounded-full bg-gradient-to-br from-green-400 to-teal-500
+                            border-2 border-slate-900 flex items-center justify-center text-xs font-bold">S</div>
+                <div class="w-9 h-9 rounded-full bg-slate-700
+                            border-2 border-slate-900 flex items-center justify-center text-xs text-slate-400">+</div>
+            </div>
+            <div class="text-sm text-slate-500">
+                <span class="text-white font-semibold">500+</span> analyses this week ·
+                <span class="text-green-400 font-semibold">94%</span> accuracy rate
+            </div>
+        </div>
+
+        <!-- Hero Preview Card -->
+        <div class="mt-20 glass rounded-3xl p-6 max-w-2xl mx-auto text-left fade-up visible"
+             style="transition-delay: 0.5s;">
+            <div class="flex items-center gap-2 mb-4">
+                <div class="w-3 h-3 rounded-full bg-red-500"></div>
+                <div class="w-3 h-3 rounded-full bg-yellow-500"></div>
+                <div class="w-3 h-3 rounded-full bg-green-500"></div>
+                <span class="text-slate-600 text-xs ml-2 font-mono">satya — analysis preview</span>
+            </div>
+            <!-- Fake result preview -->
+            <div class="space-y-3">
+                <div class="bg-slate-900/60 rounded-xl p-3 text-xs text-slate-400 font-mono border border-white/5">
+                    "BREAKING: Government will freeze all bank accounts above ₹2 lakh next month..."
+                </div>
+                <div class="flex items-center gap-3">
+                    <div class="flex-1 h-2 bg-slate-800 rounded-full overflow-hidden">
+                        <div class="h-full bg-gradient-to-r from-red-500 to-red-600 rounded-full"
+                             style="width: 15%;"></div>
+                    </div>
+                    <span class="text-red-400 font-black text-sm">15/100</span>
+                    <span class="text-xs px-2 py-1 rounded-lg bg-red-500/15
+                                 border border-red-500/30 text-red-400 font-bold">FAKE</span>
+                </div>
+                <div class="text-xs text-slate-500 leading-relaxed">
+                    <span class="text-orange-400 font-semibold">⚡ Counter message generated:</span>
+                    "This claim is false. RBI has made no such announcement. Verify at rbi.org.in"
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════
+     TICKER
+═══════════════════════════════════════════════ -->
+<div class="ticker-wrap">
+    <div class="ticker-track">
+        <!-- Two copies for seamless loop -->
+        <span class="ticker-item"><span class="ticker-dot"></span>WhatsApp Forwards</span>
+        <span class="ticker-item"><span class="ticker-dot"></span>Hindi & English Content</span>
+        <span class="ticker-item"><span class="ticker-dot"></span>Viral Health Claims</span>
+        <span class="ticker-item"><span class="ticker-dot"></span>Political Misinformation</span>
+        <span class="ticker-item"><span class="ticker-dot"></span>Financial Scam Alerts</span>
+        <span class="ticker-item"><span class="ticker-dot"></span>Fake Government Orders</span>
+        <span class="ticker-item"><span class="ticker-dot"></span>AI-Powered Detection</span>
+        <span class="ticker-item"><span class="ticker-dot"></span>Real-Time Analysis</span>
+        <span class="ticker-item"><span class="ticker-dot"></span>WhatsApp Forwards</span>
+        <span class="ticker-item"><span class="ticker-dot"></span>Hindi & English Content</span>
+        <span class="ticker-item"><span class="ticker-dot"></span>Viral Health Claims</span>
+        <span class="ticker-item"><span class="ticker-dot"></span>Political Misinformation</span>
+        <span class="ticker-item"><span class="ticker-dot"></span>Financial Scam Alerts</span>
+        <span class="ticker-item"><span class="ticker-dot"></span>Fake Government Orders</span>
+        <span class="ticker-item"><span class="ticker-dot"></span>AI-Powered Detection</span>
+        <span class="ticker-item"><span class="ticker-dot"></span>Real-Time Analysis</span>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     FEATURES SECTION
+═══════════════════════════════════════════════ -->
+<section id="features" class="relative z-10 py-24 px-6">
+    <div class="max-w-6xl mx-auto">
+
+        <!-- Section Header -->
+        <div class="text-center mb-16 fade-up">
+            <div class="badge mb-4 inline-flex">
+                <i class="fas fa-stars text-xs"></i> Features
+            </div>
+            <h2 class="text-4xl md:text-5xl font-black mb-4">
+                Built for <span class="hero-gradient">India's Reality</span>
+            </h2>
+            <p class="text-slate-400 text-lg max-w-xl mx-auto">
+                Every feature designed to tackle the specific patterns of misinformation spreading across Indian digital spaces.
+            </p>
+        </div>
+
+        <!-- Features Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+
+            <!-- Feature 1 -->
+            <div class="feature-card fade-up">
+                <div class="icon-box bg-orange-500/15 border border-orange-500/20">
+                    <i class="fas fa-gauge-high text-orange-400"></i>
+                </div>
+                <h3 class="text-lg font-bold mb-2">Truth Score Engine</h3>
+                <p class="text-slate-400 text-sm leading-relaxed">
+                    0–100 credibility score with color-coded risk indicators.
+                    Know instantly if content is Fake, Uncertain, or Real.
+                </p>
+                <div class="mt-4 flex items-center gap-2">
+                    <div class="h-1.5 flex-1 bg-slate-800 rounded-full overflow-hidden">
+                        <div class="h-full bg-gradient-to-r from-red-500 via-yellow-500 to-green-500 rounded-full"></div>
+                    </div>
+                    <span class="text-xs text-slate-500">0 → 100</span>
+                </div>
+            </div>
+
+            <!-- Feature 2 -->
+            <div class="feature-card fade-up" style="transition-delay: 0.1s;">
+                <div class="icon-box bg-green-500/15 border border-green-500/20">
+                    <i class="fab fa-whatsapp text-green-400"></i>
+                </div>
+                <h3 class="text-lg font-bold mb-2">Counter-Message Generator</h3>
+                <p class="text-slate-400 text-sm leading-relaxed">
+                    Instantly generates a WhatsApp-ready counter-message to debunk
+                    the fake forward — in the same language as the original.
+                </p>
+                <div class="mt-4 text-xs text-green-400/70 bg-green-500/8
+                            border border-green-500/15 rounded-xl p-2 font-mono">
+                    "यह खबर झूठी है। PIB ने ऐसा कोई..."
+                </div>
+            </div>
+
+            <!-- Feature 3 -->
+            <div class="feature-card fade-up" style="transition-delay: 0.2s;">
+                <div class="icon-box bg-blue-500/15 border border-blue-500/20">
+                    <i class="fas fa-language text-blue-400"></i>
+                </div>
+                <h3 class="text-lg font-bold mb-2">Hindi + English Support</h3>
+                <p class="text-slate-400 text-sm leading-relaxed">
+                    Full support for Hindi, Hinglish, and English content.
+                    Understands Indian context, cultural references, and political terminology.
+                </p>
+                <div class="mt-4 flex gap-2">
+                    <span class="text-xs px-3 py-1 rounded-lg bg-blue-500/10
+                                 border border-blue-500/20 text-blue-400">हिंदी</span>
+                    <span class="text-xs px-3 py-1 rounded-lg bg-blue-500/10
+                                 border border-blue-500/20 text-blue-400">English</span>
+                    <span class="text-xs px-3 py-1 rounded-lg bg-blue-500/10
+                                 border border-blue-500/20 text-blue-400">Hinglish</span>
+                </div>
+            </div>
+
+            <!-- Feature 4 -->
+            <div class="feature-card fade-up" style="transition-delay: 0.15s;">
+                <div class="icon-box bg-purple-500/15 border border-purple-500/20">
+                    <i class="fas fa-history text-purple-400"></i>
+                </div>
+                <h3 class="text-lg font-bold mb-2">Analysis History</h3>
+                <p class="text-slate-400 text-sm leading-relaxed">
+                    Every analysis saved to your account. Review past checks,
+                    track patterns, and build your fact-checking record.
+                </p>
+                <div class="mt-4 flex items-center gap-2 text-xs text-slate-500">
+                    <i class="fas fa-clock text-purple-400/60"></i>
+                    Stored per user · Searchable · Exportable
+                </div>
+            </div>
+
+            <!-- Feature 5 -->
+            <div class="feature-card fade-up" style="transition-delay: 0.25s;">
+                <div class="icon-box bg-red-500/15 border border-red-500/20">
+                    <i class="fas fa-brain text-red-400"></i>
+                </div>
+                <h3 class="text-lg font-bold mb-2">Local AI — 100% Private</h3>
+                <p class="text-slate-400 text-sm leading-relaxed">
+                    Powered by Llama 3 running locally via Ollama.
+                    Your data never leaves your machine. No cloud, no tracking.
+                </p>
+                <div class="mt-4 flex items-center gap-2 text-xs text-green-400">
+                    <i class="fas fa-lock"></i> End-to-end private
+                </div>
+            </div>
+
+            <!-- Feature 6 -->
+            <div class="feature-card fade-up" style="transition-delay: 0.3s;">
+                <div class="icon-box bg-yellow-500/15 border border-yellow-500/20">
+                    <i class="fas fa-bolt text-yellow-400"></i>
+                </div>
+                <h3 class="text-lg font-bold mb-2">Viral Velocity Score</h3>
+                <p class="text-slate-400 text-sm leading-relaxed">
+                    Predicts how fast false content could spread if unchecked.
+                    Helps prioritize which misinformation to address first.
+                </p>
+                <div class="mt-4">
+                    <div class="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
+                        <div class="h-full bg-gradient-to-r from-yellow-500 to-red-500 rounded-full"
+                             style="width: 78%;"></div>
+                    </div>
+                    <div class="flex justify-between mt-1">
+                        <span class="text-xs text-slate-600">Low</span>
+                        <span class="text-xs text-yellow-400 font-bold">78% spread risk</span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════
+     HOW IT WORKS
+═══════════════════════════════════════════════ -->
+<section id="how-it-works" class="relative z-10 py-24 px-6">
+    <div class="max-w-4xl mx-auto">
+        <div class="text-center mb-16 fade-up">
+            <div class="badge mb-4 inline-flex">
+                <i class="fas fa-route text-xs"></i> Process
+            </div>
+            <h2 class="text-4xl md:text-5xl font-black mb-4">
+                How <span class="hero-gradient">SATYA</span> Works
+            </h2>
+            <p class="text-slate-400 text-lg">From suspicious forward to verified truth in under 10 seconds.</p>
+        </div>
+
+        <div class="space-y-0">
+            <!-- Step 1 -->
+            <div class="flex items-start gap-6 fade-up">
+                <div class="flex flex-col items-center">
+                    <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-orange-500 to-red-600
+                                flex items-center justify-center font-black text-lg shadow-lg
+                                shadow-orange-500/30 flex-shrink-0">1</div>
+                    <div class="step-connector mt-2"></div>
+                </div>
+                <div class="glass rounded-2xl p-6 flex-1 mb-4">
+                    <h3 class="text-lg font-bold mb-2 text-orange-400">Paste the Content</h3>
+                    <p class="text-slate-400 text-sm leading-relaxed">
+                        Copy-paste any WhatsApp forward, news headline, tweet, or claim directly
+                        into SATYA's analysis box. English or Hindi — both work.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Step 2 -->
+            <div class="flex items-start gap-6 fade-up" style="transition-delay: 0.1s;">
+                <div class="flex flex-col items-center">
+                    <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-orange-500 to-red-600
+                                flex items-center justify-center font-black text-lg shadow-lg
+                                shadow-orange-500/30 flex-shrink-0">2</div>
+                    <div class="step-connector mt-2"></div>
+                </div>
+                <div class="glass rounded-2xl p-6 flex-1 mb-4">
+                    <h3 class="text-lg font-bold mb-2 text-orange-400">AI Analyzes in Real Time</h3>
+                    <p class="text-slate-400 text-sm leading-relaxed">
+                        Llama 3 (running locally) examines the content for factual inconsistencies,
+                        emotional manipulation, lack of sources, and known misinformation patterns.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Step 3 -->
+            <div class="flex items-start gap-6 fade-up" style="transition-delay: 0.2s;">
+                <div class="flex flex-col items-center">
+                    <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-orange-500 to-red-600
+                                flex items-center justify-center font-black text-lg shadow-lg
+                                shadow-orange-500/30 flex-shrink-0">3</div>
+                    <div class="step-connector mt-2"></div>
+                </div>
+                <div class="glass rounded-2xl p-6 flex-1 mb-4">
+                    <h3 class="text-lg font-bold mb-2 text-orange-400">Get Your Truth Score</h3>
+                    <p class="text-slate-400 text-sm leading-relaxed">
+                        Receive a 0–100 credibility score, detailed explanation,
+                        key issues detected, and a risk level (Low / Medium / High).
+                    </p>
+                </div>
+            </div>
+
+            <!-- Step 4 -->
+            <div class="flex items-start gap-6 fade-up" style="transition-delay: 0.3s;">
+                <div class="flex flex-col items-center">
+                    <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-green-500 to-teal-600
+                                flex items-center justify-center font-black text-lg shadow-lg
+                                shadow-green-500/30 flex-shrink-0">
+                        <i class="fas fa-check text-sm"></i>
+                    </div>
+                </div>
+                <div class="glass rounded-2xl p-6 flex-1 mb-4 border-green-500/20">
+                    <h3 class="text-lg font-bold mb-2 text-green-400">Share the Counter-Message</h3>
+                    <p class="text-slate-400 text-sm leading-relaxed">
+                        Copy the AI-generated counter-message and share it back in the same
+                        WhatsApp group to stop the misinformation from spreading further.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════
+     STATS SECTION
+═══════════════════════════════════════════════ -->
+<section id="stats" class="relative z-10 py-24 px-6">
+    <div class="max-w-5xl mx-auto">
+        <div class="text-center mb-16 fade-up">
+            <h2 class="text-4xl md:text-5xl font-black mb-4">
+                The <span class="hero-gradient">Impact</span> of Misinformation
+            </h2>
+            <p class="text-slate-400 text-lg">Why SATYA exists — and why it matters now.</p>
+        </div>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 fade-up">
+            <div class="stat-card">
+                <div class="text-4xl font-black text-orange-400 mb-1">500M+</div>
+                <div class="text-slate-500 text-sm">WhatsApp users in India</div>
+            </div>
+            <div class="stat-card">
+                <div class="text-4xl font-black text-red-400 mb-1">73%</div>
+                <div class="text-slate-500 text-sm">Indians receive fake news weekly</div>
+            </div>
+            <div class="stat-card">
+                <div class="text-4xl font-black text-yellow-400 mb-1">87%</div>
+                <div class="text-slate-500 text-sm">Can't identify misinformation</div>
+            </div>
+            <div class="stat-card">
+                <div class="text-4xl font-black text-green-400 mb-1">&lt;10s</div>
+                <div class="text-slate-500 text-sm">SATYA analysis time</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════
+     FINAL CTA
+═══════════════════════════════════════════════ -->
+<section class="relative z-10 py-24 px-6">
+    <div class="max-w-3xl mx-auto text-center">
+        <div class="glass rounded-3xl p-12 fade-up">
+            <div class="orb w-80 h-80 bg-orange-500/8 -top-20 left-1/2 -translate-x-1/2"
+                 style="position:absolute;"></div>
+            <div class="relative z-10">
+                <h2 class="text-4xl md:text-5xl font-black mb-4">
+                    Stop the Spread.<br>
+                    <span class="hero-gradient">Start with Truth.</span>
+                </h2>
+                <p class="text-slate-400 text-lg mb-8 max-w-lg mx-auto">
+                    Join thousands using SATYA to fight misinformation across India's digital spaces.
+                </p>
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
+                    <a href="signup.html" class="cta-btn">
+                        <i class="fas fa-shield-halved"></i> Create Free Account
+                    </a>
+                    <a href="login.html" class="sec-btn">
+                        Already have an account? Log In
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════
+     FOOTER
+═══════════════════════════════════════════════ -->
+<footer class="relative z-10 border-t border-white/5 py-10 px-6">
+    <div class="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-orange-500 to-red-600
+                        flex items-center justify-center">
+                <i class="fas fa-shield-halved text-white text-sm"></i>
+            </div>
+            <span class="font-black text-transparent bg-clip-text
+                         bg-gradient-to-r from-orange-400 to-red-500">SATYA</span>
+        </div>
+        <div class="text-slate-600 text-xs text-center">
+            Built for Code Wizards 2.0 · Powered by Llama 3 + FastAPI · 100% Open Source
+        </div>
+        <div class="flex items-center gap-2 text-xs text-slate-600">
+            <span class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
+            All systems operational
+        </div>
+    </div>
+</footer>
+
+<script>
+// ── Scroll-triggered fade animations ──────────────────────────
+const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+        if (e.isIntersecting) e.target.classList.add('visible');
+    });
+}, { threshold: 0.1 });
+
+document.querySelectorAll('.fade-up').forEach(el => observer.observe(el));
+
+// ── Smooth scroll for anchor links ──────────────────────────
+document.querySelectorAll('a[href^="#"]').forEach(a => {
+    a.addEventListener('click', e => {
+        e.preventDefault();
+        const target = document.querySelector(a.getAttribute('href'));
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+});
+</script>
+</body>
+</html>

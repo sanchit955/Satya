@@ -1,0 +1,17 @@
+# Dependencies
+node_modules/
+
+# WhatsApp session data (contains login tokens — NEVER commit)
+whatsapp-session/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+
+# IDE
+.vscode/
+.idea/

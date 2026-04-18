@@ -1,0 +1,1960 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="SATYA Truth Engine — AI-powered fact-checking dashboard. Analyze content, detect misinformation, and protect against fake news.">
+    <title>SATYA — Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: #070d1a;
+            color: #e2e8f0;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* ── Atmospheric Background ── */
+        .bg-glow {
+            position: fixed; inset: 0; z-index: 0; pointer-events: none;
+            background:
+                radial-gradient(ellipse 80% 50% at 20% 10%, rgba(234,88,12,0.10) 0%, transparent 60%),
+                radial-gradient(ellipse 60% 40% at 80% 80%, rgba(220,38,38,0.08) 0%, transparent 60%),
+                radial-gradient(ellipse 50% 30% at 50% 50%, rgba(30,41,59,0.8) 0%, transparent 100%);
+        }
+        .grid-overlay {
+            position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0.025;
+            background-image:
+                linear-gradient(rgba(255,255,255,0.5) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.5) 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+
+        /* ── Sidebar ── */
+        .sidebar {
+            position: fixed; top: 0; left: 0; bottom: 0;
+            width: 260px; z-index: 50;
+            background: rgba(10,17,30,0.97);
+            backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+            border-right: 1px solid rgba(255,255,255,0.06);
+            display: flex; flex-direction: column;
+            transition: transform 0.3s cubic-bezier(0.16,1,0.3,1);
+        }
+
+        .nav-item {
+            display: flex; align-items: center; gap: 12px;
+            padding: 11px 16px; border-radius: 12px;
+            font-size: 0.875rem; font-weight: 600; color: #64748b;
+            cursor: pointer; transition: all 0.2s; margin: 2px 0;
+            text-decoration: none; border: none; background: none;
+            width: 100%; text-align: left;
+        }
+        .nav-item:hover { background: rgba(255,255,255,0.05); color: #e2e8f0; }
+        .nav-item.active {
+            background: rgba(249,115,22,0.12);
+            color: #fb923c;
+            border: 1px solid rgba(249,115,22,0.2);
+        }
+        .nav-item .nav-icon { width: 18px; text-align: center; }
+
+        /* ── Main Content ── */
+        .main-content {
+            margin-left: 260px;
+            min-height: 100vh;
+        }
+
+        /* ── Top Bar ── */
+        .topbar {
+            position: sticky; top: 0; z-index: 40;
+            background: rgba(7,13,26,0.92);
+            backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            padding: 16px 28px;
+            display: flex; align-items: center; gap: 12px;
+        }
+
+        /* ── Glass Card ── */
+        .glass {
+            background: rgba(15,23,42,0.75);
+            backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255,255,255,0.08);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.05);
+        }
+        .glass-input {
+            background: rgba(2,8,23,0.6);
+            border: 1px solid rgba(255,255,255,0.1);
+            transition: border-color 0.3s, box-shadow 0.3s;
+            width: 100%; border-radius: 16px; padding: 16px 18px;
+            color: white; font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 0.9rem; outline: none; resize: none;
+        }
+        .glass-input:focus {
+            border-color: rgba(234,88,12,0.6);
+            box-shadow: 0 0 0 3px rgba(234,88,12,0.1);
+        }
+        .glass-input::placeholder { color: #334155; }
+
+        /* ── Analyze Button ── */
+        .analyze-btn {
+            background: linear-gradient(135deg, #ea580c 0%, #dc2626 100%);
+            border: none; border-radius: 16px; color: white;
+            font-weight: 800; font-size: 1rem; padding: 18px 32px;
+            cursor: pointer; width: 100%; letter-spacing: 0.05em;
+            position: relative; overflow: hidden;
+            transition: transform 0.15s, box-shadow 0.3s;
+            box-shadow: 0 4px 24px rgba(234,88,12,0.3);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+        .analyze-btn::before {
+            content: ''; position: absolute; inset: 0;
+            background: linear-gradient(135deg, rgba(255,255,255,0.15) 0%, transparent 60%);
+            opacity: 0; transition: opacity 0.3s;
+        }
+        .analyze-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(234,88,12,0.45); }
+        .analyze-btn:hover::before { opacity: 1; }
+        .analyze-btn:active { transform: translateY(0); }
+        .analyze-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+        /* ── Section Label ── */
+        .section-label {
+            font-size: 0.63rem; font-weight: 700;
+            letter-spacing: 0.15em; text-transform: uppercase;
+            color: #f97316;
+            display: flex; align-items: center; gap: 8px;
+            margin-bottom: 10px;
+        }
+        .section-label::after {
+            content: ''; flex: 1; height: 1px;
+            background: linear-gradient(90deg, rgba(249,115,22,0.3), transparent);
+        }
+
+        /* ── Score Ring (OLD dashboard — 490 circumference, r=78) ── */
+        .score-ring { transform: rotate(-90deg); }
+        .score-ring-track { fill: none; stroke: rgba(255,255,255,0.05); }
+        .score-ring-fill {
+            fill: none; stroke-linecap: round;
+            transition: stroke-dashoffset 1.5s cubic-bezier(0.34,1.56,0.64,1), stroke 0.5s ease;
+        }
+        .score-center {
+            position: absolute; inset: 0;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+        }
+        .score-number {
+            font-size: 3.5rem; font-weight: 900; line-height: 1;
+            transition: color 0.5s ease;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* ── Verdict Badge ── */
+        .verdict-badge {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 6px 16px; border-radius: 999px;
+            font-size: 0.7rem; font-weight: 800;
+            letter-spacing: 0.12em; text-transform: uppercase;
+            border: 1px solid currentColor;
+            transition: all 0.4s ease;
+        }
+
+        /* ── Loader ── */
+        .loader-ring {
+            width: 56px; height: 56px; border-radius: 50%;
+            border: 3px solid rgba(255,255,255,0.06);
+            border-top-color: #f97316;
+            animation: spin 0.9s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .loader-dot {
+            width: 8px; height: 8px; border-radius: 50%;
+            background: #f97316; display: inline-block;
+            animation: pulse-dot 1.2s ease-in-out infinite;
+        }
+        .loader-dot:nth-child(2) { animation-delay: 0.2s; background: #ef4444; }
+        .loader-dot:nth-child(3) { animation-delay: 0.4s; background: #dc2626; }
+        @keyframes pulse-dot {
+            0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+            40%            { transform: scale(1);   opacity: 1;   }
+        }
+
+        /* ── Fade In ── */
+        .fade-in { animation: fadeInUp 0.6s cubic-bezier(0.16,1,0.3,1) both; }
+        .fade-in-delay-1 { animation-delay: 0.10s; }
+        .fade-in-delay-2 { animation-delay: 0.20s; }
+        .fade-in-delay-3 { animation-delay: 0.35s; }
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(24px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ── Issue Pills ── */
+        .issue-pill {
+            display: inline-flex; align-items: center; gap: 6px;
+            border-radius: 999px;
+            padding: 4px 12px; font-size: 0.72rem; font-weight: 600; margin: 3px;
+            transition: all 0.3s ease;
+        }
+        .issue-pill-error {
+            background: rgba(239,68,68,0.10);
+            border: 1px solid rgba(239,68,68,0.25);
+            color: #fca5a5;
+        }
+        .issue-pill-success {
+            background: rgba(34,197,94,0.10);
+            border: 1px solid rgba(34,197,94,0.25);
+            color: #86efac;
+        }
+        .issue-pill-warning {
+            background: rgba(245,158,11,0.10);
+            border: 1px solid rgba(245,158,11,0.25);
+            color: #fcd34d;
+        }
+
+        /* ── Issues Section Box ── */
+        .issues-box {
+            border-radius: 16px;
+            padding: 14px 16px;
+            transition: all 0.3s ease;
+        }
+        .issues-box-success {
+            border: 1px solid rgba(34,197,94,0.2);
+            background: rgba(34,197,94,0.05);
+        }
+        .issues-box-error {
+            border: 1px solid rgba(239,68,68,0.2);
+            background: rgba(239,68,68,0.05);
+        }
+        .issues-box-warning {
+            border: 1px solid rgba(245,158,11,0.2);
+            background: rgba(245,158,11,0.05);
+        }
+
+        /* ── Edge Case Flag Pills ── */
+        .edge-flag {
+            display: inline-flex; align-items: center; gap: 5px;
+            border-radius: 999px;
+            padding: 3px 10px; font-size: 0.68rem; font-weight: 600; margin: 3px;
+            border: 1px solid rgba(168,85,247,0.25);
+            background: rgba(168,85,247,0.08);
+            color: #c4b5fd;
+            transition: all 0.3s ease;
+        }
+        .edge-flag i { font-size: 0.6rem; }
+
+        /* ── WhatsApp ── */
+        .wa-header {
+            background: #1f2c34;
+            border-radius: 20px 20px 0 0;
+            padding: 12px 16px;
+            display: flex; align-items: center; gap: 12px;
+        }
+        .wa-avatar {
+            width: 38px; height: 38px; border-radius: 50%;
+            background: linear-gradient(135deg, #25d366, #128c7e);
+            display: flex; align-items: center; justify-content: center; font-size: 1.1rem;
+        }
+        .wa-body {
+            background: #0b141a;
+            background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.02'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+            padding: 16px; min-height: 160px;
+            display: flex; flex-direction: column; gap: 12px;
+        }
+        .bubble-user {
+            align-self: flex-end; background: #005c4b; color: #e9edef;
+            padding: 10px 14px; border-radius: 12px 0 12px 12px;
+            max-width: 85%; font-size: 0.875rem; line-height: 1.5;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.3);
+        }
+        .bubble-ai {
+            align-self: flex-start; background: #1f2c34; color: #e9edef;
+            padding: 10px 14px; border-radius: 0 12px 12px 12px;
+            max-width: 85%; font-size: 0.875rem; line-height: 1.5;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.3);
+        }
+        .wa-timestamp { font-size: 0.65rem; color: rgba(255,255,255,0.4); text-align: right; margin-top: 4px; }
+        .wa-tick { color: #53bdeb; font-size: 0.7rem; }
+
+        /* ── Copy / Share Buttons ── */
+        .copy-btn {
+            background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12);
+            border-radius: 10px; padding: 8px 14px; color: #94a3b8;
+            cursor: pointer; font-size: 0.8rem; transition: all 0.2s;
+            white-space: nowrap; display: flex; align-items: center; gap: 6px;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+        .copy-btn:hover { background: rgba(255,255,255,0.12); color: white; }
+
+        /* ── Stat Mini Card ── */
+        .stat-mini {
+            background: rgba(15,23,42,0.6); border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 16px; padding: 14px; text-align: center;
+        }
+
+        /* ── History Items ── */
+        .history-item {
+            display: flex; align-items: center; gap: 12px;
+            padding: 14px 16px; border-radius: 14px;
+            border: 1px solid rgba(255,255,255,0.05);
+            background: rgba(15,23,42,0.5);
+            cursor: pointer; transition: all 0.2s; margin-bottom: 8px;
+        }
+        .history-item:hover {
+            border-color: rgba(249,115,22,0.2);
+            background: rgba(15,23,42,0.8);
+        }
+        .history-score-dot {
+            width: 42px; height: 42px; border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0.75rem; font-weight: 900; flex-shrink: 0;
+        }
+
+        /* ── Risk Badges ── */
+        .risk-high   { background:rgba(239,68,68,0.12); border:1px solid rgba(239,68,68,0.3); color:#fca5a5; }
+        .risk-medium { background:rgba(234,179,8,0.12); border:1px solid rgba(234,179,8,0.3); color:#fde68a; }
+        .risk-low    { background:rgba(34,197,94,0.12); border:1px solid rgba(34,197,94,0.3); color:#86efac; }
+
+        /* ── Mobile Overlay ── */
+        .sidebar-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+            z-index: 40; display: none;
+        }
+        .sidebar-overlay.show { display: block; }
+
+        /* ── Scrollbar ── */
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(249,115,22,0.25); border-radius: 999px; }
+
+        /* ── Score Breakdown Items ── */
+        .breakdown-item {
+            display: flex; align-items: center; gap: 10px;
+            padding: 10px 14px; border-radius: 12px;
+            background: rgba(15,23,42,0.5);
+            border: 1px solid rgba(255,255,255,0.05);
+            margin-bottom: 6px;
+            transition: border-color 0.2s;
+        }
+        .breakdown-item:hover { border-color: rgba(255,255,255,0.1); }
+        .breakdown-icon {
+            width: 28px; height: 28px; border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0.7rem; flex-shrink: 0;
+        }
+        .penalty-badge {
+            padding: 2px 10px; border-radius: 999px;
+            font-size: 0.7rem; font-weight: 800;
+            flex-shrink: 0; font-variant-numeric: tabular-nums;
+        }
+
+        /* ── Source Cards ── */
+        .source-card {
+            padding: 14px; border-radius: 14px;
+            background: rgba(15,23,42,0.5);
+            border: 1px solid rgba(255,255,255,0.05);
+            margin-bottom: 8px;
+            transition: border-color 0.2s;
+        }
+        .source-card:hover { border-color: rgba(255,255,255,0.12); }
+        .trust-badge {
+            display: inline-flex; align-items: center; gap: 4px;
+            padding: 2px 10px; border-radius: 999px;
+            font-size: 0.65rem; font-weight: 800;
+            letter-spacing: 0.05em; text-transform: uppercase;
+        }
+        .trust-trusted    { background: rgba(34,197,94,0.12); color: #86efac; border: 1px solid rgba(34,197,94,0.3); }
+        .trust-suspicious { background: rgba(239,68,68,0.12); color: #fca5a5; border: 1px solid rgba(239,68,68,0.3); }
+        .trust-unverified  { background: rgba(148,163,184,0.12); color: #94a3b8; border: 1px solid rgba(148,163,184,0.2); }
+        .source-verdict-banner {
+            padding: 10px 16px; border-radius: 12px;
+            font-size: 0.8rem; font-weight: 600;
+            display: flex; align-items: center; gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        /* ── Responsive ── */
+        @media (max-width: 768px) {
+            .sidebar { transform: translateX(-100%); }
+            .sidebar.open { transform: translateX(0); }
+            .main-content { margin-left: 0; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="bg-glow"></div>
+<div class="grid-overlay"></div>
+
+<!-- Mobile overlay -->
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+<!-- ═══════════════════════════════════════════
+     SIDEBAR
+═══════════════════════════════════════════ -->
+<aside class="sidebar" id="sidebar">
+
+    <!-- Logo -->
+    <div class="p-6 border-b border-white/5">
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-500 to-red-600
+                        flex items-center justify-center shadow-lg">
+                <i class="fas fa-shield-halved text-white text-base"></i>
+            </div>
+            <div>
+                <div class="font-black text-lg text-transparent bg-clip-text
+                            bg-gradient-to-r from-orange-400 to-red-500">SATYA</div>
+                <div class="text-xs text-slate-600">Truth Engine</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- User Card -->
+    <div class="p-4 border-b border-white/5">
+        <div class="flex items-center gap-3 p-3 rounded-2xl" style="background:rgba(255,255,255,0.03)">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-500 to-red-600
+                        flex items-center justify-center font-bold text-sm"
+                 id="sidebarAvatar">A</div>
+            <div class="flex-1 min-w-0">
+                <div class="font-bold text-sm truncate" id="sidebarName">User</div>
+                <div class="text-xs text-slate-500 truncate" id="sidebarEmail">...</div>
+            </div>
+            <div class="w-2 h-2 rounded-full bg-green-500 flex-shrink-0 animate-pulse"></div>
+        </div>
+    </div>
+
+    <!-- Nav -->
+    <nav class="flex-1 p-4 space-y-1 overflow-y-auto">
+        <div class="text-xs text-slate-700 font-bold uppercase tracking-wider mb-3 px-2">Main</div>
+        <button class="nav-item active" onclick="showView('analyze')">
+            <span class="nav-icon"><i class="fas fa-radar"></i></span> Analyze
+        </button>
+        <button class="nav-item" onclick="showView('history')">
+            <span class="nav-icon"><i class="fas fa-clock-rotate-left"></i></span> History
+            <span class="ml-auto bg-orange-500/20 text-orange-400 text-xs font-bold
+                         px-2 py-0.5 rounded-full" id="historyBadge">0</span>
+        </button>
+        <button class="nav-item" onclick="showView('stats')">
+            <span class="nav-icon"><i class="fas fa-chart-bar"></i></span> My Stats
+        </button>
+
+        <div class="text-xs text-slate-700 font-bold uppercase tracking-wider mb-3 mt-5 px-2">Account</div>
+        <a href="index.html" class="nav-item">
+            <span class="nav-icon"><i class="fas fa-home"></i></span> Homepage
+        </a>
+        <button class="nav-item" onclick="logout()">
+            <span class="nav-icon"><i class="fas fa-right-from-bracket"></i></span> Log Out
+        </button>
+    </nav>
+
+    <!-- Sidebar Footer -->
+    <div class="p-4 border-t border-white/5">
+        <div class="flex items-center gap-2 text-xs text-slate-600">
+            <span class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
+            AI Active · Llama 3
+        </div>
+    </div>
+</aside>
+
+<!-- ═══════════════════════════════════════════
+     MAIN CONTENT
+═══════════════════════════════════════════ -->
+<div class="main-content relative z-10">
+
+    <!-- Top Bar -->
+    <div class="topbar">
+        <button onclick="toggleSidebar()"
+                class="md:hidden w-9 h-9 rounded-xl bg-white/5 flex items-center
+                       justify-center text-slate-400 hover:text-white transition-colors mr-2">
+            <i class="fas fa-bars"></i>
+        </button>
+        <div class="flex-1">
+            <h2 class="font-bold text-white text-base" id="pageTitle">Analyze Content</h2>
+            <p class="text-slate-600 text-xs" id="pageSubtitle">Submit any content for fact-checking</p>
+        </div>
+        <div class="hidden md:flex items-center gap-4">
+            <div class="text-right">
+                <div class="text-xs text-slate-600">Total Analyses</div>
+                <div class="text-sm font-bold text-orange-400" id="topbarTotal">0</div>
+            </div>
+            <div class="h-8 w-px bg-white/5"></div>
+            <div class="text-right">
+                <div class="text-xs text-slate-600">Fakes Caught</div>
+                <div class="text-sm font-bold text-red-400" id="topbarFakes">0</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Page Content -->
+    <div class="p-6 md:p-8 max-w-5xl">
+
+        <!-- ═══════════════════════════════════
+             VIEW: ANALYZE  (OLD dashboard UI)
+        ═══════════════════════════════════ -->
+        <div id="view-analyze">
+
+            <!-- Input Card -->
+            <div class="glass rounded-3xl p-6 mb-5">
+                <div class="section-label">
+                    <i class="fas fa-magnifying-glass mr-1"></i> Submit Content for Analysis
+                </div>
+                <textarea id="inputText" rows="4" class="glass-input"
+                    placeholder="Paste any WhatsApp forward, news article, tweet, or claim here (English or Hindi)...">
+                </textarea>
+                <div class="flex items-center justify-between mt-2 mb-4">
+                    <span id="charCount" class="text-slate-600 text-xs">0 characters</span>
+                    <div class="flex gap-2">
+                        <button onclick="loadExample(0)"
+                                class="text-xs text-orange-500/70 hover:text-orange-400 transition-colors
+                                       px-2 py-1 rounded-lg hover:bg-orange-500/10">Example 1</button>
+                        <button onclick="loadExample(1)"
+                                class="text-xs text-orange-500/70 hover:text-orange-400 transition-colors
+                                       px-2 py-1 rounded-lg hover:bg-orange-500/10">Example 2</button>
+                        <button onclick="loadExample(2)"
+                                class="text-xs text-orange-500/70 hover:text-orange-400 transition-colors
+                                       px-2 py-1 rounded-lg hover:bg-orange-500/10">Hindi</button>
+                    </div>
+                </div>
+                <button class="analyze-btn" id="analyzeBtn" onclick="analyze()">
+                    <i class="fas fa-radar mr-2"></i> ANALYZE FOR TRUTH
+                </button>
+            </div>
+
+            <!-- Loader -->
+            <div id="loader" class="hidden mb-5">
+                <div class="glass rounded-3xl p-10 flex flex-col items-center justify-center gap-6">
+                    <div class="loader-ring"></div>
+                    <div class="flex gap-2">
+                        <span class="loader-dot"></span>
+                        <span class="loader-dot"></span>
+                        <span class="loader-dot"></span>
+                    </div>
+                    <p id="loaderText" class="text-orange-400 font-semibold text-sm tracking-wide
+                                              transition-all duration-500">
+                        Initializing analysis...</p>
+                    <div class="w-64 h-1 bg-slate-800 rounded-full overflow-hidden">
+                        <div id="progressBar"
+                             class="h-full bg-gradient-to-r from-orange-500 to-red-500 rounded-full
+                                    transition-all duration-700" style="width:0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Error Banner (inserted by JS after analyzeBtn) -->
+
+            <!-- Results -->
+            <div id="results" class="hidden space-y-5">
+
+                <!-- Fact Validation Banner (shown when factual claim detected) -->
+                <div id="factCheckBanner" class="hidden">
+                    <div id="factCheckInner" class="glass rounded-2xl p-4 flex items-center gap-3 border transition-all duration-500">
+                        <div id="factCheckIcon" class="w-10 h-10 rounded-xl flex items-center justify-center text-lg flex-shrink-0"></div>
+                        <div class="flex-1">
+                            <div id="factCheckTitle" class="text-sm font-bold"></div>
+                            <div id="factCheckDesc" class="text-xs mt-0.5 opacity-80"></div>
+                        </div>
+                        <div id="factCheckBadge" class="text-xs font-bold px-3 py-1 rounded-full flex-shrink-0"></div>
+                    </div>
+                </div>
+
+                <!-- Row 1: Score + Details -->
+                <div class="grid grid-cols-1 md:grid-cols-5 gap-5">
+
+                    <!-- Score Card -->
+                    <div class="md:col-span-2 glass rounded-3xl p-6 flex flex-col items-center
+                                justify-center gap-4 fade-in fade-in-delay-1">
+                        <div class="section-label w-full" style="margin-bottom:0">
+                            <i class="fas fa-gauge-high mr-1"></i> Truth Score
+                        </div>
+
+                        <!-- SVG Ring: r=78, circumference=490 (from OLD dashboard) -->
+                        <div class="relative" style="width:180px;height:180px">
+                            <svg width="180" height="180" class="score-ring" viewBox="0 0 180 180">
+                                <circle class="score-ring-track" cx="90" cy="90" r="78" stroke-width="12"/>
+                                <circle id="scoreRingFill" class="score-ring-fill"
+                                        cx="90" cy="90" r="78" stroke-width="12"
+                                        stroke="#f97316"
+                                        stroke-dasharray="490"
+                                        stroke-dashoffset="490"/>
+                            </svg>
+                            <div class="score-center">
+                                <span id="scoreNumber" class="score-number text-white">0</span>
+                                <span class="text-slate-500 text-xs font-semibold tracking-widest">/ 100</span>
+                            </div>
+                        </div>
+
+                        <!-- Verdict Badge -->
+                        <div id="verdictBadge" class="verdict-badge text-red-400">
+                            <i class="fas fa-circle-xmark"></i>
+                            <span id="verdictText">FAKE</span>
+                        </div>
+
+                        <!-- Mini Stats -->
+                        <div class="w-full grid grid-cols-2 gap-3 mt-1">
+                            <div class="stat-mini">
+                                <div class="text-xs text-slate-500 mb-1">Risk Level</div>
+                                <div id="riskLevel" class="text-sm font-bold text-red-400">HIGH</div>
+                            </div>
+                            <div class="stat-mini">
+                                <div class="text-xs text-slate-500 mb-1">Confidence</div>
+                                <div id="confidenceLevel" class="text-sm font-bold text-orange-400">92%</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Details Card -->
+                    <div class="md:col-span-3 glass rounded-3xl p-6 flex flex-col gap-5
+                                fade-in fade-in-delay-2">
+
+                        <!-- Explanation -->
+                        <div>
+                            <div class="section-label">
+                                <i class="fas fa-brain mr-1"></i> AI Explanation
+                            </div>
+                            <p id="explanationText" class="text-slate-300 text-sm leading-relaxed"></p>
+                        </div>
+
+                        <div class="h-px bg-white/5"></div>
+
+                        <!-- Key Issues -->
+                        <div id="issuesBox" class="issues-box">
+                            <div id="issuesLabel" class="section-label">
+                                <i id="issuesIcon" class="fas fa-triangle-exclamation mr-1"></i>
+                                <span id="issuesLabelText">Key Issues Detected</span>
+                            </div>
+                            <div id="issuesPills" class="flex flex-wrap"></div>
+                        </div>
+
+                        <div class="h-px bg-white/5"></div>
+
+                        <!-- Viral Velocity -->
+                        <div>
+                            <div class="section-label">
+                                <i class="fas fa-bolt mr-1"></i> Viral Velocity Score
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <div class="flex-1 h-2 bg-slate-800 rounded-full overflow-hidden">
+                                    <div id="viralBar"
+                                         class="h-full bg-gradient-to-r from-yellow-500 to-red-500
+                                                rounded-full transition-all duration-1000"
+                                         style="width:0%"></div>
+                                </div>
+                                <span id="viralScore"
+                                      class="text-sm font-bold text-yellow-400 w-12 text-right">0%</span>
+                            </div>
+                            <p class="text-slate-600 text-xs mt-1">Estimated spread potential if unchecked</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Row 2: Score Breakdown -->
+                <div class="glass rounded-3xl p-6 fade-in fade-in-delay-2" id="breakdownSection" style="display:none">
+                    <div class="section-label">
+                        <i class="fas fa-list-check mr-1"></i> Why This Score?
+                    </div>
+                    <div class="flex items-center gap-4 mb-4 flex-wrap">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs text-slate-500">Rule Score</span>
+                            <span id="ruleScoreBadge" class="text-sm font-bold text-blue-400">—</span>
+                            <span class="text-xs text-slate-700">60%</span>
+                        </div>
+                        <div class="h-4 w-px bg-white/10"></div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs text-slate-500">LLM Score</span>
+                            <span id="llmScoreBadge" class="text-sm font-bold text-orange-400">—</span>
+                            <span class="text-xs text-slate-700">30%</span>
+                        </div>
+                        <div class="h-4 w-px bg-white/10"></div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs text-slate-500">Source Score</span>
+                            <span id="sourceScoreBadge" class="text-sm font-bold text-purple-400">—</span>
+                            <span class="text-xs text-slate-700">10%</span>
+                        </div>
+                        <div class="h-4 w-px bg-white/10"></div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs text-slate-500">Formula</span>
+                            <span id="hybridLabel" class="text-xs text-slate-600">60% Rules + 30% AI + 10% Sources</span>
+                        </div>
+                    </div>
+                    <div id="breakdownList"></div>
+
+                    <!-- Edge Case Flags -->
+                    <div id="edgeFlagsContainer" class="mt-4 hidden">
+                        <div class="text-xs text-slate-600 mb-2">
+                            <i class="fas fa-shield-halved mr-1"></i> Content Classification
+                        </div>
+                        <div id="edgeFlagsList" class="flex flex-wrap"></div>
+                    </div>
+                </div>
+
+                <!-- Row 3: Sources & Verification -->
+                <div class="glass rounded-3xl p-6 fade-in fade-in-delay-3" id="sourcesSection" style="display:none">
+                    <div class="section-label">
+                        <i class="fas fa-globe mr-1"></i> Sources & Verification
+                    </div>
+                    <div id="sourceVerdictBanner"></div>
+                    <div id="sourcesList"></div>
+                    <div id="sourcesEmpty" class="hidden text-center py-6">
+                        <i class="fas fa-unlink text-slate-700 text-2xl mb-2 block"></i>
+                        <p class="text-slate-500 text-sm">No external verification available</p>
+                    </div>
+                </div>
+
+                <!-- Row 4: WhatsApp Simulation -->
+                <div class="glass rounded-3xl overflow-hidden fade-in fade-in-delay-3">
+                    <div class="wa-header">
+                        <div class="wa-avatar"><i class="fab fa-whatsapp text-white"></i></div>
+                        <div>
+                            <div class="font-bold text-white text-sm">WhatsApp Forward</div>
+                            <div class="text-xs text-slate-400">Simulated Response Preview</div>
+                        </div>
+                        <div class="ml-auto flex gap-3 text-slate-400 text-sm">
+                            <i class="fas fa-video"></i>
+                            <i class="fas fa-phone"></i>
+                            <i class="fas fa-ellipsis-v"></i>
+                        </div>
+                    </div>
+
+                    <div class="wa-body" id="waChatBody"></div>
+
+                    <div class="p-4 flex items-center gap-3 border-t border-white/5"
+                         style="background:rgba(15,23,42,0.85)">
+                        <i class="fas fa-share-from-square text-green-500 text-sm"></i>
+                        <p class="text-slate-400 text-xs flex-1">
+                            Share this counter-message to debunk the forward</p>
+                        <button class="copy-btn" id="copyBtn" onclick="copyCounter()">
+                            <i class="fas fa-copy"></i> Copy
+                        </button>
+                        <button class="copy-btn" onclick="shareWhatsApp()"
+                                style="color:#4ade80; border-color:rgba(74,222,128,0.2);">
+                            <i class="fab fa-whatsapp"></i> Share
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+            <!-- /results -->
+        </div>
+        <!-- /view-analyze -->
+
+        <!-- ═══════════════════════════════════
+             VIEW: HISTORY
+        ═══════════════════════════════════ -->
+        <div id="view-history" class="hidden">
+            <div class="flex items-center justify-between mb-6">
+                <div>
+                    <h3 class="text-xl font-black">Analysis History</h3>
+                    <p class="text-slate-500 text-sm mt-1">All your previous fact-checks</p>
+                </div>
+                <button onclick="clearHistory()"
+                        class="text-xs text-red-400/60 hover:text-red-400 transition-colors
+                               px-3 py-2 rounded-xl hover:bg-red-500/10 border border-transparent
+                               hover:border-red-500/20">
+                    <i class="fas fa-trash mr-1"></i> Clear All
+                </button>
+            </div>
+            <div id="historyList"></div>
+            <div id="historyEmpty" class="hidden">
+                <div class="glass rounded-3xl p-16 text-center">
+                    <i class="fas fa-clock-rotate-left text-slate-700 text-5xl mb-4 block"></i>
+                    <h3 class="text-xl font-bold text-slate-500 mb-2">No analyses yet</h3>
+                    <p class="text-slate-600 text-sm mb-6">Your fact-checking history will appear here.</p>
+                    <button onclick="showView('analyze')"
+                            class="inline-flex items-center gap-2 px-6 py-3 rounded-2xl
+                                   bg-gradient-to-r from-orange-500 to-red-600
+                                   text-white font-bold text-sm">
+                        <i class="fas fa-radar"></i> Start Analyzing
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ═══════════════════════════════════
+             VIEW: STATS
+        ═══════════════════════════════════ -->
+        <div id="view-stats" class="hidden">
+            <div class="mb-6">
+                <h3 class="text-xl font-black">My Statistics</h3>
+                <p class="text-slate-500 text-sm mt-1">Your fact-checking impact overview</p>
+            </div>
+
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-5">
+                <div class="glass rounded-2xl p-5 text-center">
+                    <div class="text-3xl font-black text-orange-400 mb-1" id="statTotal">0</div>
+                    <div class="text-slate-500 text-xs">Total Analyses</div>
+                </div>
+                <div class="glass rounded-2xl p-5 text-center">
+                    <div class="text-3xl font-black text-red-400 mb-1" id="statFake">0</div>
+                    <div class="text-slate-500 text-xs">Fakes Caught</div>
+                </div>
+                <div class="glass rounded-2xl p-5 text-center">
+                    <div class="text-3xl font-black text-yellow-400 mb-1" id="statUncertain">0</div>
+                    <div class="text-slate-500 text-xs">Uncertain</div>
+                </div>
+                <div class="glass rounded-2xl p-5 text-center">
+                    <div class="text-3xl font-black text-green-400 mb-1" id="statReal">0</div>
+                    <div class="text-slate-500 text-xs">Verified Real</div>
+                </div>
+            </div>
+
+            <div class="glass rounded-3xl p-6 mb-4">
+                <div class="section-label">
+                    <i class="fas fa-chart-pie mr-1"></i> Distribution
+                </div>
+                <div class="space-y-4">
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-red-400 font-semibold">Fake</span>
+                            <span id="pctFake" class="text-slate-500">0%</span>
+                        </div>
+                        <div class="h-2 bg-slate-800 rounded-full overflow-hidden">
+                            <div id="barFake"
+                                 class="h-full bg-gradient-to-r from-red-500 to-red-600
+                                        rounded-full transition-all duration-700" style="width:0%"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-yellow-400 font-semibold">Uncertain</span>
+                            <span id="pctUncertain" class="text-slate-500">0%</span>
+                        </div>
+                        <div class="h-2 bg-slate-800 rounded-full overflow-hidden">
+                            <div id="barUncertain"
+                                 class="h-full bg-gradient-to-r from-yellow-500 to-orange-500
+                                        rounded-full transition-all duration-700" style="width:0%"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-green-400 font-semibold">Real</span>
+                            <span id="pctReal" class="text-slate-500">0%</span>
+                        </div>
+                        <div class="h-2 bg-slate-800 rounded-full overflow-hidden">
+                            <div id="barReal"
+                                 class="h-full bg-gradient-to-r from-green-500 to-teal-500
+                                        rounded-full transition-all duration-700" style="width:0%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="glass rounded-3xl p-6">
+                <div class="section-label">
+                    <i class="fas fa-trophy mr-1"></i> Your Impact
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="bg-slate-900/50 rounded-2xl p-4 text-center">
+                        <div class="text-2xl mb-2">🛡️</div>
+                        <div class="text-lg font-black text-white mb-1" id="impactPeople">0</div>
+                        <div class="text-xs text-slate-500">People protected (est.)</div>
+                    </div>
+                    <div class="bg-slate-900/50 rounded-2xl p-4 text-center">
+                        <div class="text-2xl mb-2">⚡</div>
+                        <div class="text-lg font-black text-white mb-1" id="impactViral">0</div>
+                        <div class="text-xs text-slate-500">Viral spreads stopped (est.)</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div><!-- /page content -->
+</div><!-- /main-content -->
+
+<script>
+// ═══════════════════════════════════════════════════════════
+//  CONFIG
+// ═══════════════════════════════════════════════════════════
+const API_BASE    = "http://127.0.0.1:8000";
+const HISTORY_KEY = "satya_history";
+const MAX_HISTORY = 50;
+const MAX_RETRY   = 2;
+const RETRY_WAIT  = 1500;
+
+// XSS sanitization helper
+function escapeHTML(str) {
+    const div = document.createElement('div');
+    div.appendChild(document.createTextNode(str));
+    return div.innerHTML;
+}
+
+// ═══════════════════════════════════════════════════════════
+//  AUTH GUARD
+// ═══════════════════════════════════════════════════════════
+const token   = localStorage.getItem("satya_token");
+const userRaw = localStorage.getItem("satya_user");
+
+if (!token) {
+    window.location.href = "login.html";
+}
+
+// ═══════════════════════════════════════════════════════════
+//  USER INFO
+// ═══════════════════════════════════════════════════════════
+let currentUser = {};
+try { currentUser = JSON.parse(userRaw || "{}"); } catch(e) {}
+
+const userName  = currentUser.name  || localStorage.getItem("satya_username") || "User";
+const userEmail = currentUser.email || "";
+
+document.getElementById("sidebarName").textContent   = userName;
+document.getElementById("sidebarEmail").textContent  = userEmail;
+document.getElementById("sidebarAvatar").textContent = userName.charAt(0).toUpperCase();
+
+// ═══════════════════════════════════════════════════════════
+//  EXAMPLES
+// ═══════════════════════════════════════════════════════════
+const EXAMPLES = [
+    "BREAKING: NASA confirms Earth will experience 15 days of total darkness in December due to a solar storm. The government has been hiding this! Stock up on supplies immediately. Forward this to everyone you know before it gets deleted!",
+    "The Indian government has secretly passed a law that will freeze all bank accounts with more than ₹2 lakh starting next month. RBI Governor confirmed this in a closed-door meeting. Withdraw your money NOW before it is too late. Share urgently!",
+    "अत्यंत जरूरी खबर: सरकार ने घोषणा की है कि अगले महीने से सभी मोबाइल नंबर बंद हो जाएंगे जिन्होंने आधार लिंक नहीं किया। अभी तुरंत अपना आधार लिंक करें नहीं तो नंबर हमेशा के लिए बंद हो जाएगा।"
+];
+
+function loadExample(i) {
+    const ta = document.getElementById("inputText");
+    ta.value = EXAMPLES[i];
+    ta.dispatchEvent(new Event("input"));
+}
+
+// ═══════════════════════════════════════════════════════════
+//  CHAR COUNT
+// ═══════════════════════════════════════════════════════════
+document.getElementById("inputText").addEventListener("input", () => {
+    document.getElementById("charCount").textContent =
+        document.getElementById("inputText").value.length + " characters";
+});
+
+// ═══════════════════════════════════════════════════════════
+//  SIDEBAR TOGGLE (mobile)
+// ═══════════════════════════════════════════════════════════
+function toggleSidebar() {
+    document.getElementById("sidebar").classList.toggle("open");
+    document.getElementById("sidebarOverlay").classList.toggle("show");
+}
+function closeSidebar() {
+    document.getElementById("sidebar").classList.remove("open");
+    document.getElementById("sidebarOverlay").classList.remove("show");
+}
+
+// ═══════════════════════════════════════════════════════════
+//  VIEW SWITCHER
+// ═══════════════════════════════════════════════════════════
+const VIEW_TITLES = {
+    analyze: "Analyze Content",
+    history: "History",
+    stats:   "My Stats"
+};
+const VIEW_SUBS = {
+    analyze: "Submit any content for fact-checking",
+    history: "All your previous analyses",
+    stats:   "Your personal impact dashboard"
+};
+
+function showView(name) {
+    ["analyze", "history", "stats"].forEach(v => {
+        document.getElementById("view-" + v).classList.add("hidden");
+    });
+    document.getElementById("view-" + name).classList.remove("hidden");
+
+    document.querySelectorAll(".nav-item").forEach(el => {
+        el.classList.remove("active");
+        if (el.getAttribute("onclick") === "showView('" + name + "')") {
+            el.classList.add("active");
+        }
+    });
+
+    document.getElementById("pageTitle").textContent    = VIEW_TITLES[name] || name;
+    document.getElementById("pageSubtitle").textContent = VIEW_SUBS[name]   || "";
+
+    if (name === "history") renderHistory();
+    if (name === "stats")   renderStats();
+
+    closeSidebar();
+}
+
+// ═══════════════════════════════════════════════════════════
+//  LOGOUT
+// ═══════════════════════════════════════════════════════════
+function logout() {
+    localStorage.removeItem("satya_token");
+    localStorage.removeItem("satya_user");
+    localStorage.removeItem("satya_username");
+    window.location.href = "login.html";
+}
+
+// ═══════════════════════════════════════════════════════════
+//  HISTORY — localStorage CRUD
+// ═══════════════════════════════════════════════════════════
+function getHistory() {
+    try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]"); }
+    catch(e) { return []; }
+}
+
+function saveToHistory(entry) {
+    let hist = getHistory();
+    hist.unshift(entry);
+    if (hist.length > MAX_HISTORY) hist = hist.slice(0, MAX_HISTORY);
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(hist));
+    updateHistoryBadge();
+    updateTopbarStats();
+}
+
+function clearHistory() {
+    if (!confirm("Clear all history? This cannot be undone.")) return;
+    localStorage.removeItem(HISTORY_KEY);
+    renderHistory();
+    updateHistoryBadge();
+    updateTopbarStats();
+}
+
+function updateHistoryBadge() {
+    document.getElementById("historyBadge").textContent = getHistory().length;
+}
+
+function updateTopbarStats() {
+    const hist  = getHistory();
+    const fakes = hist.filter(h => h.score <= 40).length;
+    document.getElementById("topbarTotal").textContent = hist.length;
+    document.getElementById("topbarFakes").textContent = fakes;
+}
+
+// ═══════════════════════════════════════════════════════════
+//  RENDER HISTORY VIEW
+// ═══════════════════════════════════════════════════════════
+function renderHistory() {
+    const hist     = getHistory();
+    const list     = document.getElementById("historyList");
+    const emptyMsg = document.getElementById("historyEmpty");
+    list.innerHTML = "";
+
+    if (hist.length === 0) { emptyMsg.classList.remove("hidden"); return; }
+    emptyMsg.classList.add("hidden");
+
+    hist.forEach((item, idx) => {
+        const score   = item.score || 0;
+        const color   = deriveColor(score);
+        const verdict = deriveVerdict(score);
+        const date    = new Date(item.timestamp).toLocaleString("en-IN", {
+            month: "short", day: "numeric", hour: "2-digit", minute: "2-digit"
+        });
+        const preview = escapeHTML((item.text || "").slice(0, 80) + ((item.text || "").length > 80 ? "…" : ""));
+
+        const div = document.createElement("div");
+        div.className = "history-item";
+        div.innerHTML =
+            '<div class="history-score-dot" style="background:' + color + '18;color:' + color + ';border:1px solid ' + color + '30;">' + score + '</div>' +
+            '<div class="flex-1 min-w-0">' +
+                '<div class="text-xs text-slate-300 font-medium truncate mb-1">' + preview + '</div>' +
+                '<div class="flex items-center gap-2">' +
+                    '<span class="text-xs font-bold" style="color:' + color + '">' + verdict + '</span>' +
+                    '<span class="text-slate-700">·</span>' +
+                    '<span class="text-xs text-slate-600">' + date + '</span>' +
+                '</div>' +
+            '</div>' +
+            '<button onclick="loadHistoryItem(' + idx + ')" ' +
+                    'class="text-xs text-slate-600 hover:text-orange-400 transition-colors ' +
+                           'px-3 py-1.5 rounded-lg hover:bg-orange-500/10 flex-shrink-0">View</button>';
+        list.appendChild(div);
+    });
+}
+
+function loadHistoryItem(idx) {
+    const item = getHistory()[idx];
+    if (!item) return;
+    showView("analyze");
+    document.getElementById("inputText").value = item.text || "";
+    document.getElementById("charCount").textContent = (item.text || "").length + " characters";
+    // Re-render results from cached data
+    const score = item.score || 50;
+    const verdict = deriveVerdict(score);
+    const color   = deriveColor(score);
+    animateScore(score);
+    setVerdict(verdict, color);
+    setRiskAndConfidence(score, item.confidence);
+    setViralVelocity(score);
+    document.getElementById("explanationText").textContent = item.explanation || "No explanation available.";
+    renderIssues(item.issues || "");
+    renderBreakdown(item.breakdown || [], item.llm_score, item.rule_score, item.source_score);
+    renderSources(item.sources || [], item.source_verdict || "unverified");
+    renderFactCheck(item.fact_check || null);
+    renderEdgeCaseFlags(item.edge_case_flags || []);
+    currentCounter = item.counter || "Please verify from official sources.";
+    renderWhatsApp(item.text || "", currentCounter, score);
+    showResults();
+}
+
+// ═══════════════════════════════════════════════════════════
+//  RENDER STATS VIEW
+// ═══════════════════════════════════════════════════════════
+function renderStats() {
+    const hist      = getHistory();
+    const total     = hist.length;
+    const fakes     = hist.filter(h => h.score <= 40).length;
+    const uncertain = hist.filter(h => h.score > 40 && h.score <= 70).length;
+    const real      = hist.filter(h => h.score > 70).length;
+
+    document.getElementById("statTotal").textContent     = total;
+    document.getElementById("statFake").textContent      = fakes;
+    document.getElementById("statUncertain").textContent = uncertain;
+    document.getElementById("statReal").textContent      = real;
+
+    const pf = total ? Math.round(fakes     / total * 100) : 0;
+    const pu = total ? Math.round(uncertain / total * 100) : 0;
+    const pr = total ? Math.round(real      / total * 100) : 0;
+
+    document.getElementById("pctFake").textContent      = pf + "%";
+    document.getElementById("pctUncertain").textContent = pu + "%";
+    document.getElementById("pctReal").textContent      = pr + "%";
+    document.getElementById("barFake").style.width      = pf + "%";
+    document.getElementById("barUncertain").style.width = pu + "%";
+    document.getElementById("barReal").style.width      = pr + "%";
+
+    document.getElementById("impactPeople").textContent = (fakes * 15).toLocaleString("en-IN");
+    document.getElementById("impactViral").textContent  = fakes;
+}
+
+// ═══════════════════════════════════════════════════════════
+//  SCORE / COLOR / VERDICT HELPERS
+// ═══════════════════════════════════════════════════════════
+function deriveVerdict(score) {
+    const s = Number(score);
+    if (s <= 40) return "Fake";
+    if (s <= 70) return "Uncertain";
+    return "Real";
+}
+
+function deriveColor(score) {
+    const s = Number(score);
+    if (s <= 40) return "#ef4444";
+    if (s <= 70) return "#eab308";
+    return "#22c55e";
+}
+
+// ═══════════════════════════════════════════════════════════
+//  ANIMATED SCORE RING  (OLD dashboard — 490 circumference)
+// ═══════════════════════════════════════════════════════════
+function animateScore(targetScore) {
+    const CIRCUMFERENCE = 490;
+    const fill  = document.getElementById("scoreRingFill");
+    const num   = document.getElementById("scoreNumber");
+    const color = deriveColor(targetScore);
+
+    fill.style.stroke           = color;
+    fill.style.strokeDashoffset = CIRCUMFERENCE - (CIRCUMFERENCE * targetScore / 100);
+    num.style.color             = color;
+
+    // Count-up
+    const duration  = 1500;
+    const startTime = performance.now();
+    function tick(now) {
+        const elapsed  = now - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        const eased    = 1 - Math.pow(1 - progress, 3);
+        num.textContent = Math.round(eased * targetScore);
+        if (progress < 1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+
+    return color;
+}
+
+// ═══════════════════════════════════════════════════════════
+//  VERDICT BADGE  (OLD dashboard config)
+// ═══════════════════════════════════════════════════════════
+const VERDICT_CONFIG = {
+    "fake":          { icon: "fa-circle-xmark",        label: "FAKE"        },
+    "likely fake":   { icon: "fa-triangle-exclamation", label: "LIKELY FAKE" },
+    "uncertain":     { icon: "fa-circle-question",      label: "UNCERTAIN"   },
+    "real":          { icon: "fa-circle-check",         label: "REAL"        }
+};
+
+function setVerdict(verdict, color) {
+    const badge = document.getElementById("verdictBadge");
+    const key   = (verdict || "uncertain").toLowerCase().trim();
+    const cfg   = VERDICT_CONFIG[key] || VERDICT_CONFIG["uncertain"];
+
+    badge.style.color           = color;
+    badge.style.borderColor     = color;
+    badge.style.backgroundColor = color + "18";
+    badge.innerHTML = '<i class="fas ' + cfg.icon + '"></i><span>' + cfg.label + '</span>';
+}
+
+// ═══════════════════════════════════════════════════════════
+//  RISK + CONFIDENCE
+// ═══════════════════════════════════════════════════════════
+function setRiskAndConfidence(score, backendConfidence) {
+    const s = Number(score);
+    let riskText, riskClass;
+    if      (s <= 40) { riskText = "HIGH";   riskClass = "text-sm font-bold text-red-400";    }
+    else if (s <= 70) { riskText = "MEDIUM"; riskClass = "text-sm font-bold text-yellow-400"; }
+    else              { riskText = "LOW";    riskClass = "text-sm font-bold text-green-400";   }
+
+    const riskEl = document.getElementById("riskLevel");
+    riskEl.textContent = riskText;
+    riskEl.className   = riskClass;
+
+    // Use backend confidence if available, fallback to heuristic
+    var confidence = backendConfidence || Math.round(60 + (Math.abs(s - 50) / 50) * 35);
+    var confEl = document.getElementById("confidenceLevel");
+    confEl.textContent = confidence + "%";
+
+    // Color-code confidence
+    if      (confidence >= 80) confEl.className = "text-sm font-bold text-green-400";
+    else if (confidence >= 60) confEl.className = "text-sm font-bold text-orange-400";
+    else                       confEl.className = "text-sm font-bold text-red-400";
+}
+
+// ═══════════════════════════════════════════════════════════
+//  SEMANTIC ISSUE CLASSIFIER + RENDERER
+// ═══════════════════════════════════════════════════════════
+
+var _NEGATIVE_KEYWORDS = [
+    "no credible source", "fake", "false", "hoax", "misleading",
+    "urgency", "fear", "unverified", "fabricated",
+    "no source", "no evidence", "not true", "debunk", "scam",
+    "spam", "manipulat", "sensational", "exaggerat", "baseless",
+    "unsupported", "suspicious", "without source", "without evidence",
+    "no official", "not confirmed", "lacks credib", "share-bait",
+    "forwarding", "caps usage", "exclamation"
+];
+
+// Multi-word negative phrases checked FIRST to prevent substring collisions
+var _NEGATIVE_PHRASES = [
+    "no credible source", "no source", "no evidence", "no official",
+    "not true", "not confirmed", "without source", "without evidence",
+    "lacks credib"
+];
+
+var _POSITIVE_KEYWORDS = [
+    "verified", "supported", "confirmed", "official", "trusted",
+    "no issues", "no contradiction", "no contradict", "factually correct",
+    "accurate", "legitimate", "authentic", "reliable", "established",
+    "well-known", "documented", "recognized", "reputable",
+    "no specific issues", "appears clean", "records support",
+    "sources confirm", "multiple.*confirm", "credible source"
+];
+
+var _NEUTRAL_KEYWORDS = [
+    "unclear", "cannot verify", "inconclusive", "uncertain",
+    "insufficient", "limited information", "not enough", "mixed",
+    "partially", "some evidence", "may be", "could be",
+    "time-sensitive", "outdated"
+];
+
+/**
+ * Classify a single issue line as "positive", "negative", or "neutral".
+ * Checks multi-word negative phrases FIRST to avoid substring collisions
+ * (e.g. "no credible source" should NOT trigger positive "credible").
+ */
+function classifyIssueLine(line) {
+    var lower = line.toLowerCase();
+
+    var negHits = 0, posHits = 0, neuHits = 0;
+
+    // Step 1: Check if any multi-word NEGATIVE phrase matches
+    //         If so, mark the line and skip ambiguous positive words
+    var negPhraseMatched = false;
+    for (var i = 0; i < _NEGATIVE_PHRASES.length; i++) {
+        if (lower.indexOf(_NEGATIVE_PHRASES[i]) !== -1) {
+            negPhraseMatched = true;
+            negHits++;
+        }
+    }
+
+    // Step 2: Check remaining single-word negative keywords
+    for (var i = 0; i < _NEGATIVE_KEYWORDS.length; i++) {
+        // Skip phrases already counted above
+        if (_NEGATIVE_PHRASES.indexOf(_NEGATIVE_KEYWORDS[i]) !== -1) continue;
+        if (lower.indexOf(_NEGATIVE_KEYWORDS[i]) !== -1) negHits++;
+    }
+
+    // Step 3: Check positive keywords
+    //         If a neg phrase matched, skip positives that are substrings of it
+    for (var i = 0; i < _POSITIVE_KEYWORDS.length; i++) {
+        var kw = _POSITIVE_KEYWORDS[i];
+        var matched = false;
+
+        if (kw.indexOf("*") !== -1) {
+            matched = new RegExp(kw, "i").test(lower);
+        } else {
+            matched = lower.indexOf(kw) !== -1;
+        }
+
+        if (matched && negPhraseMatched) {
+            // Skip this positive keyword if it's a substring of any matched neg phrase
+            var isSubOfNeg = false;
+            for (var j = 0; j < _NEGATIVE_PHRASES.length; j++) {
+                if (lower.indexOf(_NEGATIVE_PHRASES[j]) !== -1 && _NEGATIVE_PHRASES[j].indexOf(kw) !== -1) {
+                    isSubOfNeg = true;
+                    break;
+                }
+            }
+            if (isSubOfNeg) continue;
+        }
+
+        if (matched) posHits++;
+    }
+
+    // Step 4: Check neutral keywords
+    for (var i = 0; i < _NEUTRAL_KEYWORDS.length; i++) {
+        if (lower.indexOf(_NEUTRAL_KEYWORDS[i]) !== -1) neuHits++;
+    }
+
+    // Decision logic:
+    // - Positive-only → positive
+    // - Negative-only → negative
+    // - Both → neutral (conflicting)
+    // - Neutral only → neutral
+    // - None → negative (default for unknown issues)
+    if (posHits > 0 && negHits === 0)  return "positive";
+    if (negHits > 0 && posHits === 0)  return "negative";
+    if (negHits > 0 && posHits > 0)    return "neutral";
+    if (neuHits > 0)                   return "neutral";
+    return "negative";
+}
+
+/**
+ * Determine overall section state from classified lines.
+ * ALL positive → "success", ANY negative → "error", MIX → "warning"
+ */
+function determineOverallState(classifications) {
+    var hasNeg = false, hasPos = false, hasNeu = false;
+    for (var i = 0; i < classifications.length; i++) {
+        if (classifications[i] === "negative") hasNeg = true;
+        if (classifications[i] === "positive") hasPos = true;
+        if (classifications[i] === "neutral")  hasNeu = true;
+    }
+    if (hasNeg) return hasPos || hasNeu ? "warning" : "error";
+    if (hasPos && !hasNeg && !hasNeu) return "success";
+    if (hasNeu) return "warning";
+    return "error";
+}
+
+var _ISSUE_STYLES = {
+    positive: { pill: "issue-pill-success", icon: "fa-circle-check", color: "#22c55e" },
+    negative: { pill: "issue-pill-error",   icon: "fa-circle-xmark", color: "#ef4444" },
+    neutral:  { pill: "issue-pill-warning", icon: "fa-circle-question", color: "#f59e0b" }
+};
+
+var _BOX_STYLES = {
+    success: { boxClass: "issues-box-success", label: "No Issues Detected",     icon: "fa-circle-check",          color: "#22c55e" },
+    warning: { boxClass: "issues-box-warning", label: "Mixed Signals Detected", icon: "fa-triangle-exclamation",   color: "#f59e0b" },
+    error:   { boxClass: "issues-box-error",   label: "Key Issues Detected",    icon: "fa-triangle-exclamation",   color: "#ef4444" }
+};
+
+function renderIssues(issueText) {
+    var container = document.getElementById("issuesPills");
+    var box       = document.getElementById("issuesBox");
+    var labelText = document.getElementById("issuesLabelText");
+    var labelIcon = document.getElementById("issuesIcon");
+    container.innerHTML = "";
+
+    var lines = (issueText || "")
+        .split(/\n+/)
+        .map(function(s) { return s.replace(/^[-•*\d.]+\s*/, "").trim(); })
+        .filter(Boolean);
+
+    // Remove previous state classes
+    box.classList.remove("issues-box-success", "issues-box-error", "issues-box-warning");
+
+    // ── Edge case: empty or explicit "no issues" → GREEN ──
+    var isClean = (
+        lines.length === 0 ||
+        (lines.length === 1 && /no issues|factually correct|no specific issues/i.test(lines[0]))
+    );
+
+    if (isClean) {
+        box.classList.add("issues-box-success");
+        labelText.textContent = "No Issues Detected";
+        labelIcon.className   = "fas fa-circle-check mr-1";
+        labelIcon.style.color = "#22c55e";
+        labelText.style.color = "#22c55e";
+
+        var pill = document.createElement("span");
+        pill.className = "issue-pill issue-pill-success";
+        pill.innerHTML = '<i class="fas fa-check" style="color:#22c55e"></i>No issues detected — content appears clean';
+        container.appendChild(pill);
+        return;
+    }
+
+    // ── Classify each line ──
+    var classifications = lines.map(classifyIssueLine);
+    var overallState = determineOverallState(classifications);
+
+    // ── Apply overall box styling ──
+    var boxStyle = _BOX_STYLES[overallState];
+    box.classList.add(boxStyle.boxClass);
+    labelText.textContent = boxStyle.label;
+    labelIcon.className   = "fas " + boxStyle.icon + " mr-1";
+    labelIcon.style.color = boxStyle.color;
+    labelText.style.color = boxStyle.color;
+
+    // ── Render each pill with its own classification ──
+    lines.forEach(function(line, idx) {
+        var cls   = classifications[idx];
+        var style = _ISSUE_STYLES[cls];
+
+        var pill = document.createElement("span");
+        pill.className = "issue-pill " + style.pill;
+        pill.innerHTML =
+            '<i class="fas ' + style.icon + '" style="color:' + style.color + '"></i>' +
+            escapeHTML(line);
+        container.appendChild(pill);
+    });
+}
+
+// ═══════════════════════════════════════════════════════════
+//  VIRAL VELOCITY
+// ═══════════════════════════════════════════════════════════
+function setViralVelocity(score) {
+    const pct = Math.min(Math.round((1 - score / 100) * 100) + 10, 100);
+    document.getElementById("viralBar").style.width   = pct + "%";
+    document.getElementById("viralScore").textContent = pct + "%";
+}
+
+// ═══════════════════════════════════════════════════════════
+//  SCORE BREAKDOWN RENDERER
+// ═══════════════════════════════════════════════════════════
+function renderBreakdown(breakdown, llmScore, ruleScore, sourceScore) {
+    const section = document.getElementById("breakdownSection");
+    const list    = document.getElementById("breakdownList");
+
+    // Update score badges
+    document.getElementById("ruleScoreBadge").textContent   = (ruleScore != null)   ? ruleScore   : "—";
+    document.getElementById("llmScoreBadge").textContent    = (llmScore != null)    ? llmScore    : "—";
+    document.getElementById("sourceScoreBadge").textContent = (sourceScore != null) ? sourceScore : "—";
+
+    // Color the source score badge based on value
+    const srcBadge = document.getElementById("sourceScoreBadge");
+    if (sourceScore > 0)  srcBadge.style.color = "#22c55e";
+    else if (sourceScore < 0) srcBadge.style.color = "#ef4444";
+    else srcBadge.style.color = "#a78bfa";
+
+    // ALWAYS show breakdown section — even if empty, show "No penalties"
+    section.style.display = "";
+    list.innerHTML = "";
+
+    if (!breakdown || breakdown.length === 0) {
+        const emptyDiv = document.createElement("div");
+        emptyDiv.className = "breakdown-item";
+        emptyDiv.innerHTML =
+            '<div class="breakdown-icon" style="background:#22c55e18;color:#22c55e">' +
+                '<i class="fas fa-circle-check"></i>' +
+            '</div>' +
+            '<span class="flex-1 text-sm text-slate-300">No penalties detected — content appears clean</span>' +
+            '<span class="penalty-badge" style="background:#22c55e18;color:#22c55e;border:1px solid #22c55e30">0</span>';
+        list.appendChild(emptyDiv);
+        return;
+    }
+
+    breakdown.forEach(function(item) {
+        const penalty = item.penalty || 0;
+        const isBonus = penalty > 0;
+        const color   = isBonus ? "#22c55e" : penalty < -10 ? "#ef4444" : penalty < 0 ? "#eab308" : "#94a3b8";
+        const icon    = isBonus ? "fa-circle-check" : penalty < -10 ? "fa-circle-xmark" : penalty < 0 ? "fa-triangle-exclamation" : "fa-circle-info";
+        const sign    = isBonus ? "+" : "";
+
+        // Add type label for source-related entries
+        const typeLabel = item.type ? ' <span class="text-xs text-slate-600 ml-1">[' + escapeHTML(item.type) + ']</span>' : '';
+
+        const div = document.createElement("div");
+        div.className = "breakdown-item";
+        div.innerHTML =
+            '<div class="breakdown-icon" style="background:' + color + '18;color:' + color + '">' +
+                '<i class="fas ' + icon + '"></i>' +
+            '</div>' +
+            '<span class="flex-1 text-sm text-slate-300">' + escapeHTML(item.reason) + typeLabel + '</span>' +
+            '<span class="penalty-badge" style="background:' + color + '18;color:' + color + ';border:1px solid ' + color + '30">' +
+                sign + penalty +
+            '</span>';
+        list.appendChild(div);
+    });
+}
+
+// ═══════════════════════════════════════════════════════════
+//  FACT VALIDATION BANNER RENDERER
+// ═══════════════════════════════════════════════════════════
+function renderFactCheck(factCheck) {
+    const banner = document.getElementById("factCheckBanner");
+    const inner  = document.getElementById("factCheckInner");
+    const icon   = document.getElementById("factCheckIcon");
+    const title  = document.getElementById("factCheckTitle");
+    const desc   = document.getElementById("factCheckDesc");
+    const badge  = document.getElementById("factCheckBadge");
+
+    if (!factCheck || !factCheck.is_fact) {
+        banner.classList.add("hidden");
+        return;
+    }
+
+    banner.classList.remove("hidden");
+
+    if (factCheck.validation === "true") {
+        inner.style.borderColor     = "rgba(34,197,94,0.3)";
+        inner.style.backgroundColor = "rgba(34,197,94,0.05)";
+        icon.style.background       = "rgba(34,197,94,0.15)";
+        icon.style.color            = "#22c55e";
+        icon.innerHTML              = '<i class="fas fa-circle-check"></i>';
+        title.textContent           = "Factual Claim Detected — VERIFIED TRUE";
+        title.style.color           = "#22c55e";
+        desc.textContent            = 'The statement "' + (factCheck.claim || '').slice(0, 60) + '" has been verified as factually correct.';
+        desc.style.color            = "#86efac";
+        badge.textContent           = "✓ FACT";
+        badge.style.background      = "rgba(34,197,94,0.15)";
+        badge.style.color           = "#22c55e";
+        badge.style.border          = "1px solid rgba(34,197,94,0.3)";
+    } else if (factCheck.validation === "false") {
+        inner.style.borderColor     = "rgba(239,68,68,0.3)";
+        inner.style.backgroundColor = "rgba(239,68,68,0.05)";
+        icon.style.background       = "rgba(239,68,68,0.15)";
+        icon.style.color            = "#ef4444";
+        icon.innerHTML              = '<i class="fas fa-circle-xmark"></i>';
+        title.textContent           = "Factual Claim Detected — VERIFIED FALSE";
+        title.style.color           = "#ef4444";
+        desc.textContent            = 'The statement "' + (factCheck.claim || '').slice(0, 60) + '" has been verified as factually incorrect.';
+        desc.style.color            = "#fca5a5";
+        badge.textContent           = "✗ FALSE";
+        badge.style.background      = "rgba(239,68,68,0.15)";
+        badge.style.color           = "#ef4444";
+        badge.style.border          = "1px solid rgba(239,68,68,0.3)";
+    } else {
+        banner.classList.add("hidden");
+    }
+}
+
+// ═══════════════════════════════════════════════════════════
+//  EDGE CASE FLAGS RENDERER
+// ═══════════════════════════════════════════════════════════
+var _FLAG_DISPLAY = {
+    "opinion_detected":     { icon: "fa-comment",             label: "Opinion / Subjective",   color: "#a78bfa" },
+    "exaggeration_detected":{ icon: "fa-arrow-up-right-dots", label: "Exaggeration Detected",  color: "#f59e0b" },
+    "time_sensitive":       { icon: "fa-clock",               label: "Time-Sensitive Claim",   color: "#3b82f6" },
+    "adversarial_text":     { icon: "fa-shield-halved",       label: "Adversarial Text",       color: "#ef4444" },
+    "hinglish":             { icon: "fa-language",            label: "Hinglish Detected",      color: "#06b6d4" },
+    "multi_claim":          { icon: "fa-layer-group",         label: "Multiple Claims",        color: "#8b5cf6" },
+    "helpful_message":      { icon: "fa-heart",               label: "Helpful / PSA Message",  color: "#22c55e" },
+};
+
+function renderEdgeCaseFlags(flags) {
+    var container = document.getElementById("edgeFlagsContainer");
+    var list      = document.getElementById("edgeFlagsList");
+    list.innerHTML = "";
+
+    if (!flags || flags.length === 0) {
+        container.classList.add("hidden");
+        return;
+    }
+
+    container.classList.remove("hidden");
+
+    flags.forEach(function(flag) {
+        var cfg = _FLAG_DISPLAY[flag] || { icon: "fa-tag", label: flag, color: "#94a3b8" };
+        var pill = document.createElement("span");
+        pill.className = "edge-flag";
+        pill.style.borderColor  = cfg.color + "40";
+        pill.style.background   = cfg.color + "14";
+        pill.style.color        = cfg.color;
+        pill.innerHTML = '<i class="fas ' + cfg.icon + '"></i>' + cfg.label;
+        list.appendChild(pill);
+    });
+}
+
+// ═══════════════════════════════════════════════════════════
+//  SOURCES RENDERER
+// ═══════════════════════════════════════════════════════════
+function renderSources(sources, sourceVerdict) {
+    const section = document.getElementById("sourcesSection");
+    const list    = document.getElementById("sourcesList");
+    const empty   = document.getElementById("sourcesEmpty");
+    const banner  = document.getElementById("sourceVerdictBanner");
+
+    if (!sources || sources.length === 0) {
+        section.style.display = "";
+        list.innerHTML = "";
+        empty.classList.remove("hidden");
+        banner.innerHTML = "";
+        return;
+    }
+
+    section.style.display = "";
+    empty.classList.add("hidden");
+    list.innerHTML = "";
+
+    // Source verdict banner
+    const verdictConfig = {
+        supported:    { icon: "fa-circle-check",         color: "#22c55e", bg: "rgba(34,197,94,0.08)",  border: "rgba(34,197,94,0.2)",  text: "Trusted sources found — claim appears supported" },
+        contradicted: { icon: "fa-circle-xmark",         color: "#ef4444", bg: "rgba(239,68,68,0.08)",  border: "rgba(239,68,68,0.2)",  text: "No trusted sources found — claim is likely false" },
+        unverified:   { icon: "fa-circle-question",      color: "#94a3b8", bg: "rgba(148,163,184,0.06)",border: "rgba(148,163,184,0.15)",text: "Sources could not conclusively verify this claim" }
+    };
+    const vc = verdictConfig[sourceVerdict] || verdictConfig.unverified;
+    banner.innerHTML =
+        '<div class="source-verdict-banner" style="background:' + vc.bg + ';border:1px solid ' + vc.border + ';color:' + vc.color + '">' +
+            '<i class="fas ' + vc.icon + '"></i> ' + vc.text +
+        '</div>';
+
+    // Source cards
+    sources.forEach(function(src) {
+        const trustClass = 'trust-' + (src.trust || 'unverified');
+        const trustLabel = (src.trust || 'unverified').charAt(0).toUpperCase() + (src.trust || 'unverified').slice(1);
+        const trustIcon  = src.trust === 'trusted' ? 'fa-shield-check' : src.trust === 'suspicious' ? 'fa-skull-crossbones' : 'fa-question-circle';
+
+        const card = document.createElement("div");
+        card.className = "source-card";
+        card.innerHTML =
+            '<div class="flex items-center justify-between mb-2">' +
+                '<div class="flex items-center gap-2 min-w-0 flex-1">' +
+                    '<img src="https://www.google.com/s2/favicons?domain=' + escapeHTML(src.domain || '') + '&sz=32" ' +
+                         'width="16" height="16" class="rounded flex-shrink-0" ' +
+                         'onerror="this.style.display=\'none\'">' +
+                    '<span class="text-xs text-slate-400 truncate">' + escapeHTML(src.domain || '') + '</span>' +
+                '</div>' +
+                '<span class="trust-badge ' + trustClass + '">' +
+                    '<i class="fas ' + trustIcon + '"></i> ' + trustLabel +
+                '</span>' +
+            '</div>' +
+            '<a href="' + escapeHTML(src.url || '#') + '" target="_blank" rel="noopener" ' +
+               'class="text-sm font-semibold text-slate-200 hover:text-orange-400 transition-colors block mb-1 truncate">' +
+                escapeHTML(src.title || 'Untitled') +
+            '</a>' +
+            '<p class="text-xs text-slate-500 leading-relaxed line-clamp-2">' +
+                escapeHTML(src.snippet || '') +
+            '</p>';
+        list.appendChild(card);
+    });
+}
+
+// ═══════════════════════════════════════════════════════════
+//  WHATSAPP SIMULATION  (OLD dashboard — richer)
+// ═══════════════════════════════════════════════════════════
+let currentCounter = "";
+
+function renderWhatsApp(userMsg, aiReply, score) {
+    const body  = document.getElementById("waChatBody");
+    body.innerHTML = "";
+
+    const time      = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    const truncated = escapeHTML(userMsg.length > 220 ? userMsg.slice(0, 220) + "…" : userMsg);
+    const safeReply = escapeHTML(aiReply);
+    const emoji     = score <= 40 ? "🚨" : score <= 70 ? "⚠️" : "✅";
+
+    const userBubble = document.createElement("div");
+    userBubble.className = "bubble-user";
+    userBubble.innerHTML =
+        '<div class="text-xs text-green-400 font-semibold mb-1">📨 Forwarded Message</div>' +
+        '<p>' + truncated + '</p>' +
+        '<div class="wa-timestamp">' + time + ' <span class="wa-tick">✓✓</span></div>';
+    body.appendChild(userBubble);
+
+    // Remove any lingering typing indicator from a previous rapid call
+    const oldTyping = document.getElementById("typingIndicator");
+    if (oldTyping) oldTyping.remove();
+
+    const typing = document.createElement("div");
+    typing.className = "bubble-ai";
+    typing.id        = "typingIndicator";
+    typing.innerHTML = '<span class="text-slate-400 text-xs italic">SATYA is typing...</span>';
+    body.appendChild(typing);
+
+    setTimeout(() => {
+        const indicator = document.getElementById("typingIndicator");
+        if (indicator) indicator.remove();
+
+        const aiBubble = document.createElement("div");
+        aiBubble.className = "bubble-ai";
+        aiBubble.innerHTML =
+            '<div class="text-xs text-blue-400 font-semibold mb-1">🤖 SATYA Fact-Check</div>' +
+            '<p>' + emoji + ' <strong>Truth Score: ' + score + '/100</strong></p>' +
+            '<p class="mt-1">' + safeReply + '</p>' +
+            '<div class="wa-timestamp">' + time + '</div>';
+        body.appendChild(aiBubble);
+    }, 1200);
+}
+
+// ═══════════════════════════════════════════════════════════
+//  COPY / SHARE
+// ═══════════════════════════════════════════════════════════
+function copyCounter() {
+    if (!currentCounter) return;
+    navigator.clipboard.writeText(currentCounter)
+        .then(() => {
+            const btn  = document.getElementById("copyBtn");
+            const orig = btn.innerHTML;
+            btn.innerHTML  = '<i class="fas fa-check text-green-400"></i> Copied!';
+            btn.style.color = "#4ade80";
+            setTimeout(() => { btn.innerHTML = orig; btn.style.color = ""; }, 2500);
+        })
+        .catch(() => { prompt("Copy this counter-message:", currentCounter); });
+}
+
+function shareWhatsApp() {
+    const text = encodeURIComponent("🤖 SATYA Fact-Check Result:\n" + currentCounter);
+    window.open("https://wa.me/?text=" + text, "_blank");
+}
+
+// ═══════════════════════════════════════════════════════════
+//  SHOW / HIDE RESULTS SECTION
+// ═══════════════════════════════════════════════════════════
+function showResults() {
+    const resultsEl = document.getElementById("results");
+    resultsEl.classList.remove("hidden");
+    // Re-trigger fade-in animations
+    resultsEl.querySelectorAll(".fade-in").forEach(el => {
+        el.style.animation = "none";
+        void el.offsetHeight; // force reflow
+        el.style.animation = "";
+    });
+}
+
+// ═══════════════════════════════════════════════════════════
+//  LOADER
+// ═══════════════════════════════════════════════════════════
+const LOADER_MESSAGES = [
+    "Initializing AI analysis...",
+    "Extracting key claims...",
+    "Checking credibility signals...",
+    "Cross-referencing sources...",
+    "Detecting inconsistencies...",
+    "Analyzing emotional language...",
+    "Calculating viral velocity...",
+    "Generating counter-response...",
+    "Finalizing truth score..."
+];
+
+let _loaderInterval   = null;
+let _progressInterval = null;
+
+function startLoader() {
+    document.getElementById("loader").classList.remove("hidden");
+    document.getElementById("results").classList.add("hidden");
+    hideError();
+
+    let step = 0, progress = 5;
+    const bar = document.getElementById("progressBar");
+    const txt = document.getElementById("loaderText");
+    bar.style.width   = "5%";
+    txt.textContent   = LOADER_MESSAGES[0];
+
+    _loaderInterval = setInterval(() => {
+        step = (step + 1) % LOADER_MESSAGES.length;
+        txt.style.opacity = "0";
+        setTimeout(() => { txt.textContent = LOADER_MESSAGES[step]; txt.style.opacity = "1"; }, 250);
+    }, 1100);
+
+    _progressInterval = setInterval(() => {
+        progress = Math.min(progress + Math.random() * 10, 88);
+        bar.style.width = progress + "%";
+    }, 900);
+}
+
+function stopLoader() {
+    clearInterval(_loaderInterval);
+    clearInterval(_progressInterval);
+    document.getElementById("progressBar").style.width = "100%";
+    setTimeout(() => {
+        document.getElementById("loader").classList.add("hidden");
+        document.getElementById("progressBar").style.width = "0%";
+    }, 400);
+}
+
+// ═══════════════════════════════════════════════════════════
+//  ERROR DISPLAY  (OLD dashboard — dynamic insert after btn)
+// ═══════════════════════════════════════════════════════════
+function showError(message) {
+    hideError();
+    const div = document.createElement("div");
+    div.id        = "errorBanner";
+    div.className = "glass rounded-2xl p-4 border border-red-500/30 text-red-400 " +
+                    "text-sm flex items-start gap-3 mt-4";
+    div.innerHTML =
+        '<i class="fas fa-circle-exclamation mt-0.5 flex-shrink-0"></i>' +
+        '<div>' +
+            '<div class="font-bold mb-1">Analysis Failed</div>' +
+            '<div class="text-red-300/80 text-xs">' + message + '</div>' +
+        '</div>' +
+        '<button onclick="hideError()" class="ml-auto text-slate-500 hover:text-white flex-shrink-0">' +
+            '<i class="fas fa-xmark"></i>' +
+        '</button>';
+    document.getElementById("analyzeBtn").insertAdjacentElement("afterend", div);
+}
+
+function hideError() {
+    const el = document.getElementById("errorBanner");
+    if (el) el.remove();
+}
+
+// ═══════════════════════════════════════════════════════════
+//  API CALL WITH RETRY  (OLD dashboard — robust)
+// ═══════════════════════════════════════════════════════════
+async function fetchWithRetry(url, options, retries) {
+    retries = retries || MAX_RETRY;
+    for (let attempt = 1; attempt <= retries; attempt++) {
+        try {
+            console.log("[SATYA] Fetch attempt " + attempt + "/" + retries);
+            const resp = await fetch(url, options);
+
+            if (resp.status === 404) {
+                throw new Error("FastAPI route not found (404). Make sure main.py is running and /analyze exists.");
+            }
+            if (resp.status === 503) {
+                throw new Error("Backend running but Ollama unavailable (503). Run: ollama serve");
+            }
+            if (!resp.ok) {
+                const body = await resp.text();
+                throw new Error("Server returned " + resp.status + ": " + body.slice(0, 200));
+            }
+            return resp;
+
+        } catch (err) {
+            const isLast = attempt === retries;
+            console.warn("[SATYA] Attempt " + attempt + " failed:", err.message);
+            if (isLast) throw err;
+            await new Promise(r => setTimeout(r, attempt * RETRY_WAIT));
+        }
+    }
+}
+
+// ═══════════════════════════════════════════════════════════
+//  MAIN ANALYZE FUNCTION
+// ═══════════════════════════════════════════════════════════
+async function analyze() {
+    const text = document.getElementById("inputText").value.trim();
+    if (!text) { showError("Please enter some text before analyzing."); return; }
+
+    const btn = document.getElementById("analyzeBtn");
+    btn.disabled = true;
+    startLoader();
+
+    try {
+        const resp = await fetchWithRetry(
+            API_BASE + "/analyze",
+            {
+                method:  "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": "Bearer " + token
+                },
+                body: JSON.stringify({ text })
+            }
+        );
+
+        const data = await resp.json();
+        console.log("[SATYA] Backend response:", JSON.stringify(data, null, 2));
+
+        let score = Number(data.score);
+        if (isNaN(score)) score = 50;
+        score = Math.max(0, Math.min(100, score));
+
+        if (data.error) console.warn("[SATYA] Backend soft error:", data.error);
+
+        const verdict = deriveVerdict(score);
+        const color   = deriveColor(score);
+
+        stopLoader();
+
+        // Populate all UI sections
+        animateScore(score);
+        setVerdict(verdict, color);
+        setRiskAndConfidence(score, data.confidence);
+        setViralVelocity(score);
+
+        document.getElementById("explanationText").textContent =
+            data.explanation || "No explanation available.";
+
+        renderIssues(data.issues || "");
+
+        // New v5 sections
+        renderBreakdown(data.breakdown || [], data.llm_score, data.rule_score, data.source_score);
+        renderSources(data.sources || [], data.source_verdict || "unverified");
+        renderFactCheck(data.fact_check || null);
+        renderEdgeCaseFlags(data.edge_case_flags || []);
+
+        currentCounter = data.counter || "Please verify from official sources.";
+        renderWhatsApp(text, currentCounter, score);
+
+        showResults();
+
+        // Persist to history
+        saveToHistory({
+            text,
+            score,
+            verdict,
+            explanation:    data.explanation    || "",
+            issues:         data.issues         || "",
+            counter:        data.counter        || "",
+            breakdown:      data.breakdown      || [],
+            sources:        data.sources        || [],
+            source_verdict: data.source_verdict || "unverified",
+            source_score:   data.source_score   != null ? data.source_score : 0,
+            fact_check:       data.fact_check        || null,
+            edge_case_flags:  data.edge_case_flags   || [],
+            confidence:       data.confidence,
+            llm_score:        data.llm_score,
+            rule_score:     data.rule_score,
+            timestamp:      Date.now()
+        });
+
+    } catch (err) {
+        stopLoader();
+        let userMessage;
+
+        if (
+            err.message.indexOf("Failed to fetch")  !== -1 ||
+            err.message.indexOf("NetworkError")     !== -1 ||
+            err.message.indexOf("ECONNREFUSED")     !== -1 ||
+            err.message.indexOf("net::ERR")         !== -1
+        ) {
+            userMessage =
+                "Cannot reach the backend server. " +
+                "<span class='text-xs mt-2 block font-mono text-red-300/70'>" +
+                "Step 1: <code>ollama serve</code><br>" +
+                "Step 2: <code>ollama pull llama3.2</code><br>" +
+                "Step 3: <code>python main.py</code><br>" +
+                "Step 4: Open http://localhost:8000/health to verify" +
+                "</span>";
+
+            // Async health probe for smarter messaging
+            fetch(API_BASE + "/health")
+                .then(r => r.json())
+                .then(h => {
+                    if (!h.ollama_reachable) {
+                        showError("Ollama is not running. Run: <code class='bg-slate-900 px-1 rounded'>ollama serve</code>");
+                    } else if (!h.model_available) {
+                        showError("Ollama running but model missing. Run: <code class='bg-slate-900 px-1 rounded'>ollama pull llama3.2</code>");
+                    }
+                })
+                .catch(() => {});
+
+        } else if (err.message.indexOf("504") !== -1 || err.message.indexOf("timeout") !== -1) {
+            userMessage = "Request timed out. The model may be loading. Wait 20 seconds and try again.";
+        } else if (err.message.indexOf("500") !== -1) {
+            userMessage = "Backend processing error (500). Check the terminal running python main.py.";
+        } else if (err.message.indexOf("503") !== -1) {
+            userMessage = "Ollama unavailable (503). Run: <code class='bg-slate-900 px-1 rounded'>ollama serve</code>";
+        } else {
+            userMessage = "Error: " + err.message;
+        }
+
+        showError(userMessage);
+        console.error("[SATYA] Full error:", err);
+
+    } finally {
+        btn.disabled = false;
+    }
+}
+
+// ═══════════════════════════════════════════════════════════
+//  KEYBOARD SHORTCUT: Ctrl/Cmd + Enter
+// ═══════════════════════════════════════════════════════════
+document.getElementById("inputText").addEventListener("keydown", e => {
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") analyze();
+});
+
+// ═══════════════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════════════
+updateHistoryBadge();
+updateTopbarStats();
+</script>
+</body>
+</html>
